@@ -1,30 +1,42 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="112" alt="Leeway logo">
+
 # Leeway
 
-The room you still have before a limit.
+**The room you still have before a limit.**
 
-Leeway is a small Windows overlay that shows remaining usage for coding CLIs: Claude Code, Codex, Antigravity, and Grok. It rests on the desktop as a 22px glassy square and opens into a compact card when you hover or click. Each account shows its tightest window, because a 5-hour window at 28% matters more than a weekly one at 61%.
+A small glass square for Windows that shows the usage left in your coding CLIs.
 
-<img src="docs/screenshots/idle.png" width="64" alt="The idle Leeway square">
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/idle.png" width="312" alt="The closed Leeway square resting on a desktop backdrop"></td>
+    <td align="center"><img src="docs/screenshots/card.png" width="312" alt="The open Leeway card listing five sample accounts"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Idle.</strong> A 22px square, out of the way.</td>
+    <td align="center"><strong>Open.</strong> What is left, when it resets, any boost.</td>
+  </tr>
+</table>
 
-*Idle: a 22px square. Browser preview.*
+<sub>Browser preview with demo data.</sub>
 
-<img src="docs/screenshots/card.png" width="280" alt="The open Leeway card listing five sample accounts">
+</div>
 
-*Open: remaining percent, time to reset, and any reset or boost. Browser preview with demo data.*
+## Features
+
+- **Tightest window first.** A 5-hour window at 28% matters more than a weekly one at 61%, so that is the number you see.
+- **Discreet.** A small translucent square you can drag anywhere in the work area. It reserves no desktop space.
+- **Coding CLIs only.** Claude Code, Codex, Antigravity, and Grok.
+- **Free reset and boost detection.** Read from the usage cache, with public trackers as a fallback.
+- **Multi-account.** Up to 24 accounts, with the one that has the most room marked.
+- **No quota spent on refresh.** Refresh reads local files and never calls a provider.
 
 ## Status
 
 **The desktop window has not been tested by hand.** The app compiles and passes its tests on Windows CI, but only the browser preview has been run and looked at. The sections below describe the desktop app as the code is written.
 
 **There is no usage data source yet.** Leeway displays usage data but does not collect it. The app never writes `leeway-usage.json` or the per-account cache files, and it does not parse the CLIs' own usage data. Real numbers appear only if something else, such as a script of yours, supplies JSON in the [format below](#usage-cache). Until then, a real account shows "No reading".
-
-## Features
-
-- **Discreet.** A small translucent square you can drag anywhere in the work area. It reserves no desktop space.
-- **Coding CLIs only.** Claude Code, Codex, Antigravity, and Grok.
-- **Free reset and boost detection.** Read from the usage cache, with public trackers as a fallback.
-- **Multi-account.** Up to 24 accounts, with the one that has the most room marked.
-- **No quota spent on refresh.** Refresh reads local files and never calls a provider.
 
 ## Quick start
 
@@ -136,6 +148,7 @@ src-tauri/src/announcements.rs   tracker requests
 src-tauri/src/assemble.rs        ordering and the "most room" pick
 src-tauri/capabilities/          IPC allow-list, no filesystem or shell
 .github/workflows/ci.yml         Windows CI
+docs/logo.svg                    the logo
 docs/screenshots/                screenshots and how to retake them
 ```
 
