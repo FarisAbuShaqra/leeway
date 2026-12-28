@@ -16,7 +16,7 @@
 //! `announcements` and are not called from here.
 
 mod claude;
-mod fixtures;
+pub(crate) mod fixtures;
 mod gemini;
 mod grok;
 mod openai;

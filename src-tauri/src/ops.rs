@@ -204,7 +204,8 @@ fn poll_once(app: &AppHandle) -> Poll {
     let next_secs = notices::poll_wait_secs(&body);
     let now = models::now_ms();
     {
-        let mut inner = app.state::<AppState>().lock();
+        let state = app.state::<AppState>();
+        let mut inner = state.lock();
         if !inner.config.announcements {
             return Poll::Disabled;
         }
