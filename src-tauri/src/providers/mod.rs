@@ -60,7 +60,7 @@ pub trait UsageProvider: Send + Sync {
         let mut paths = vec![ctx.cache_dir.join(format!("{}.json", account.id))];
         paths.extend(self.extra_cache_paths(account));
         for path in paths {
-            if let Some(reading) = read_cache_file(&path) {
+            if let Some(reading) = read_cache_file(&path, ctx.now_ms) {
                 return Some(reading);
             }
         }
@@ -114,13 +114,14 @@ pub fn home_dir() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-pub fn read_cache_file(path: &Path) -> Option<CapacityReading> {
+pub fn read_cache_file(path: &Path, now_ms: i64) -> Option<CapacityReading> {
     let text = read_small(path)?;
-    read_cache_str(&text)
+    read_cache_at(&text, now_ms)
 }
 
 /// Parse a usage cache. Unknown fields are ignored and never logged.
-pub fn read_cache_str(text: &str) -> Option<CapacityReading> {
+/// A window whose `resetsAt` has passed is dropped, because its new value is unknown.
+pub fn read_cache_at(text: &str, now_ms: i64) -> Option<CapacityReading> {
     let file: CacheFile = serde_json::from_str(text).ok()?;
     let windows: Vec<LimitWindow> = file
         .windows
@@ -134,10 +135,14 @@ pub fn read_cache_str(text: &str) -> Option<CapacityReading> {
             if label.is_empty() {
                 return None;
             }
+            let resets_in_secs = match &window.resets_at {
+                Some(at) => Some(secs_until(at, now_ms)?),
+                None => window.resets_in_secs,
+            };
             Some(LimitWindow {
                 label,
                 remaining: remaining.clamp(0.0, 1.0),
-                resets_in_secs: window.resets_in_secs,
+                resets_in_secs,
             })
         })
         .collect();
@@ -151,6 +156,15 @@ pub fn read_cache_str(text: &str) -> Option<CapacityReading> {
         source: ReadingSource::Cache,
         notices: parsed,
     })
+}
+
+/// Seconds left until a reset. None when it has passed or cannot be read.
+fn secs_until(at: &FlexTime, now_ms: i64) -> Option<u64> {
+    let left = at.as_ms()?.saturating_sub(now_ms);
+    if left <= 0 {
+        return None;
+    }
+    Some((left as u64).div_ceil(1000))
 }
 
 fn cache_notices(file: &CacheFile) -> Vec<CapacityNotice> {
@@ -289,6 +303,8 @@ struct CacheWindow {
     remaining_pct: Option<f64>,
     resets_in_secs: Option<u64>,
     #[serde(default)]
+    resets_at: Option<FlexTime>,
+    #[serde(default)]
     multiplier: Option<f64>,
     #[serde(default)]
     boost_until: Option<FlexTime>,
@@ -353,6 +369,12 @@ fn fnv_hex(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const NOW_MS: i64 = 1_798_416_000_000; // 2026-12-28T00:00:00Z
+
+    fn read_cache_str(text: &str) -> Option<CapacityReading> {
+        read_cache_at(text, NOW_MS)
+    }
 
     #[test]
     fn registry_lists_the_four_services_in_order() {
@@ -437,5 +459,59 @@ mod tests {
     fn cache_file_rejects_an_empty_window_list() {
         assert!(read_cache_str(r#"{ "windows": [] }"#).is_none());
         assert!(read_cache_str(r#"{ "windows": [ { "label": "5h" } ] }"#).is_none());
+    }
+
+    #[test]
+    fn resets_at_accepts_epoch_seconds_and_iso() {
+        let reading = read_cache_str(
+            r#"{ "windows": [
+                { "label": "5h", "remainingPct": 72, "resetsAt": 1798420320 },
+                { "label": "Weekly", "remainingPct": 59, "resetsAt": "2026-12-31T04:00:00Z" }
+            ] }"#,
+        )
+        .expect("cache");
+        assert_eq!(reading.windows[0].resets_in_secs, Some(4320));
+        assert_eq!(reading.windows[1].resets_in_secs, Some(273_600));
+    }
+
+    #[test]
+    fn resets_at_counts_down_between_reads() {
+        let text = r#"{ "windows": [ { "label": "5h", "remainingPct": 72, "resetsAt": 1798420320, "resetsInSecs": 9 } ] }"#;
+        let first = read_cache_at(text, NOW_MS).expect("cache");
+        let later = read_cache_at(text, NOW_MS + 60_000).expect("cache");
+        assert_eq!(first.windows[0].resets_in_secs, Some(4320));
+        assert_eq!(later.windows[0].resets_in_secs, Some(4260));
+    }
+
+    #[test]
+    fn an_expired_window_is_dropped_and_the_other_stays() {
+        let text = r#"{ "windows": [
+            { "label": "5h", "remainingPct": 3, "resetsAt": 1798420320 },
+            { "label": "Weekly", "remainingPct": 59, "resetsAt": "2026-12-31T04:00:00Z" }
+        ] }"#;
+        let at_reset = read_cache_at(text, 1_798_420_320_000).expect("cache");
+        assert_eq!(at_reset.windows.len(), 1);
+        assert_eq!(at_reset.windows[0].label, "Weekly");
+        let next_year = read_cache_at(text, NOW_MS + 30 * 86_400_000);
+        assert!(next_year.is_none());
+    }
+
+    #[test]
+    fn an_unreadable_resets_at_drops_the_window() {
+        assert!(read_cache_str(
+            r#"{ "windows": [ { "label": "5h", "remainingPct": 72, "resetsAt": "soon", "resetsInSecs": 60 } ] }"#
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn a_missing_window_is_not_invented() {
+        let reading = read_cache_str(
+            r#"{ "windows": [ { "label": "Weekly", "remainingPct": 59, "resetsAt": 1798689600 } ] }"#,
+        )
+        .expect("cache");
+        assert_eq!(reading.windows.len(), 1);
+        assert_eq!(reading.windows[0].label, "Weekly");
+        assert_eq!(reading.windows[0].resets_in_secs, Some(273_600));
     }
 }
