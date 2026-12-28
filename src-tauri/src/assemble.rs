@@ -269,11 +269,14 @@ fn headline_notices(accounts: &[AccountView], cap: usize) -> Vec<NoticeView> {
             all.push(notice.clone());
         }
     }
+    let official: Vec<NoticeKind> = all
+        .iter()
+        .filter(|notice| notice.source == NoticeSource::Official)
+        .map(|notice| notice.kind)
+        .collect();
     all.retain(|notice| {
         notice.source != NoticeSource::Tracker
-            || !all.iter().any(|other| {
-                other.source == NoticeSource::Official && notices::covers(other.kind, notice.kind)
-            })
+            || !official.iter().any(|kind| notices::covers(*kind, notice.kind))
     });
     all.sort_by_key(|notice| (notice.kind.rank(), notice.source.rank()));
     all.truncate(cap);

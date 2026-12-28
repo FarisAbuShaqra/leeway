@@ -18,7 +18,8 @@ static REFRESH_GATE: Mutex<()> = Mutex::new(());
 pub fn publish(app: &AppHandle) -> Result<Snapshot, String> {
     let snapshot = {
         let state = app.state::<AppState>();
-        state.lock().snapshot()
+        let snapshot = state.lock().snapshot();
+        snapshot
     };
     app.emit("snapshot", &snapshot).map_err(|err| err.to_string())?;
     tray::set_tooltip(app, &tray::tooltip(&snapshot));
