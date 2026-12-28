@@ -14,7 +14,7 @@ Leeway is a small Windows overlay that shows remaining usage for coding CLIs: Cl
 
 ## Status
 
-**The desktop build is unverified.** Only the browser preview has been run so far. The sections below describe the desktop app as the code is written.
+**The desktop window has not been tested by hand.** The app compiles and passes its tests on Windows CI, but only the browser preview has been run and looked at. The sections below describe the desktop app as the code is written.
 
 **There is no usage data source yet.** Leeway displays usage data but does not collect it. The app never writes `leeway-usage.json` or the per-account cache files, and it does not parse the CLIs' own usage data. Real numbers appear only if something else, such as a script of yours, supplies JSON in the [format below](#usage-cache). Until then, a real account shows "No reading".
 
@@ -155,7 +155,7 @@ docs/screenshots/                screenshots and how to retake them
 npm run tauri build
 ```
 
-This produces the installer.
+This produces the installer. `src-tauri/Cargo.lock` is committed, since Leeway is an application.
 
 To run the tests:
 
