@@ -34,7 +34,7 @@
         "visible": false,
         "focus": false,
         "shadow": false,
-        "theme": "dark",
+        "theme": "Dark",
         "backgroundColor": "#00000000",
         "dragDropEnabled": false,
         "center": false
