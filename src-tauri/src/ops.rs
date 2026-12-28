@@ -18,7 +18,8 @@ static REFRESH_GATE: Mutex<()> = Mutex::new(());
 pub fn publish(app: &AppHandle) -> Result<Snapshot, String> {
     let snapshot = {
         let state = app.state::<AppState>();
-        state.lock().snapshot()
+        let snapshot = state.lock().snapshot();
+        snapshot
     };
     app.emit("snapshot", &snapshot).map_err(|err| err.to_string())?;
     tray::set_tooltip(app, &tray::tooltip(&snapshot));
@@ -204,7 +205,8 @@ fn poll_once(app: &AppHandle) -> Poll {
     let next_secs = notices::poll_wait_secs(&body);
     let now = models::now_ms();
     {
-        let mut inner = app.state::<AppState>().lock();
+        let state = app.state::<AppState>();
+        let mut inner = state.lock();
         if !inner.config.announcements {
             return Poll::Disabled;
         }

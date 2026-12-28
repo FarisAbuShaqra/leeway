@@ -153,7 +153,8 @@ fn save_anchor(app: &AppHandle, physical_x: i32, physical_y: i32) {
     let place_x = ((ax - work.position.x as f64) / span_x).clamp(0.0, 1.0);
     let place_y = ((ay - work.position.y as f64) / span_y).clamp(0.0, 1.0);
     let changed = {
-        let inner = app.state::<AppState>().lock();
+        let state = app.state::<AppState>();
+        let inner = state.lock();
         (inner.config.place_x - place_x).abs() > 0.008 || (inner.config.place_y - place_y).abs() > 0.008
     };
     if !changed {
@@ -190,7 +191,8 @@ fn layout(app: &AppHandle) -> Option<OrbLayout> {
     let scale = monitor.scale_factor().max(1.0);
     let work = monitor.work_area();
     let (place_x, place_y, revealed, accounts) = {
-        let inner = app.state::<AppState>().lock();
+        let state = app.state::<AppState>();
+        let inner = state.lock();
         let accounts = inner.snapshot().groups.iter().map(|group| group.accounts.len()).sum();
         (inner.config.place_x, inner.config.place_y, inner.revealed, accounts)
     };
