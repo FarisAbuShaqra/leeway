@@ -101,7 +101,7 @@ What to expect:
 - Starting Leeway brings the square to the front and opens the card for about 4 seconds, with a soft glow that pulses twice. Starting it again while it is running does the same. The card stays open if the mouse is on it or you click it. With reduced motion turned on in Windows, it opens without the glow.
 - Hover for about a third of a second, or click, to open the card. A card opened by hover closes when the pointer leaves. The first click on the square keeps the card open, even if hovering already opened it. The second click closes it.
 - **Escape** or a click on **Leeway** in the header also closes it.
-- Dragging the square moves it without opening the card.
+- Drag the square or the card's header to move it. Dragging does not open the card.
 - **Open** launches the service in your browser. It reads **Switch** when you last opened a different account on the same service. Neither one changes the CLI's login.
 - Remaining usage under 30% is drawn in a warm gray, and under 50% in a cooler gray.
 - A long account label, such as an email, is cut with an ellipsis. Hover it for the full label.

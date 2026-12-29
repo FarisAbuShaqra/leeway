@@ -82,7 +82,14 @@ export function mountBar(
     }, 0);
   });
 
+  const setGrabbing = (on: boolean) => {
+    document.body.dataset.grabbing = on ? "true" : "false";
+  };
+
   const notePointer = (event: PointerEvent) => {
+    // Windows runs the desktop drag and swallows the release, so the first
+    // sign that it ended is a pointer with no button down.
+    if (event.buttons === 0) setGrabbing(false);
     pointerX = event.clientX;
     pointerY = event.clientY;
   };
@@ -149,7 +156,6 @@ export function mountBar(
     const current = snapshot;
     card.replaceChildren();
     const head = el("header", { class: "head" });
-    if (!preview) head.setAttribute("data-tauri-drag-region", "true");
     const brand = el("button", { class: "brand", type: "button" }, "Leeway");
     brand.addEventListener("click", (event) => {
       if (head.dataset.dragged === "true") {
@@ -406,8 +412,8 @@ export function mountBar(
   }
 
   function wireDrag(handle: HTMLElement, header: boolean): void {
-    if (!preview && header) return;
     handle.addEventListener("pointerdown", (event) => {
+      setGrabbing(false);
       if (event.button !== 0) return;
       if (header && event.target !== handle && !(event.target as Element).classList?.contains("brand")) return;
       window.clearTimeout(hoverTimer);
@@ -418,6 +424,12 @@ export function mountBar(
       let placed = origin;
       handle.dataset.dragged = "false";
       frame.dataset.pressed = "true";
+      // On the document, because a refresh can redraw the header mid-press.
+      const stop = () => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+      };
       const move = (next: PointerEvent) => {
         const dx = next.clientX - originX;
         const dy = next.clientY - originY;
@@ -428,7 +440,9 @@ export function mountBar(
           frame.dataset.dragging = "true";
           window.clearTimeout(hoverTimer);
           window.clearTimeout(concealTimer);
+          setGrabbing(true);
           if (!preview) {
+            stop();
             frame.dataset.dragging = "false";
             frame.dataset.pressed = "false";
             void actions.dragBar();
@@ -441,9 +455,8 @@ export function mountBar(
         placed = writePlace(origin.x + dx / spanX, origin.y + dy / spanY);
       };
       const up = () => {
-        handle.removeEventListener("pointermove", move);
-        handle.removeEventListener("pointerup", up);
-        handle.removeEventListener("pointercancel", up);
+        stop();
+        setGrabbing(false);
         frame.dataset.dragging = "false";
         frame.dataset.pressed = "false";
         handle.dataset.dragged = dragged ? "true" : "false";
@@ -459,11 +472,12 @@ export function mountBar(
           }, LEAVE_MS);
         }
       };
-      handle.addEventListener("pointermove", move);
-      handle.addEventListener("pointerup", up);
-      handle.addEventListener("pointercancel", up);
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
       try {
-        handle.setPointerCapture(event.pointerId);
+        // Capture on the pressed element, so a click on the brand still reaches it.
+        (event.target as Element).setPointerCapture(event.pointerId);
       } catch {
         // A pointer that is already gone still gets the move and up listeners.
       }

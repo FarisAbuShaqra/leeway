@@ -57,7 +57,7 @@ button { cursor: pointer; }
   backdrop-filter: blur(10px);
   appearance: none;
   line-height: 0;
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
   user-select: none;
 }
@@ -87,7 +87,8 @@ button { cursor: pointer; }
   border-color: rgba(196, 190, 180, 0.65);
 }
 
-.dot:active { cursor: grabbing; }
+/* Set only while a drag is moving the square. */
+body[data-grabbing="true"], body[data-grabbing="true"] * { cursor: grabbing !important; }
 
 body[data-flip-x="true"] .dot { left: auto; right: 1px; }
 body[data-flip-y="true"] .dot { top: auto; bottom: 1px; }
@@ -176,7 +177,9 @@ body:not(.preview)[data-revealed="true"] .card {
   justify-content: space-between;
   gap: 6px;
   padding: 5px 8px 2px;
-  cursor: grab;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
 }
 
 body[data-revealed="true"]:not([data-flip-x="true"]):not([data-flip-y="true"]) .head {
@@ -199,7 +202,7 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
   font-weight: 560;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: grab;
+  cursor: pointer;
 }
 
 .hint { color: var(--faint); font-size: 11px; }
