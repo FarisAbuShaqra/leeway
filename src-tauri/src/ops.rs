@@ -161,7 +161,7 @@ pub fn activate(app: &AppHandle, id: &str) -> Result<Snapshot, String> {
 pub fn handle_menu(app: &AppHandle, event: tauri::menu::MenuEvent) {
     let result = match event.id.as_ref() {
         "panel" => {
-            windowing::toggle_panel(app);
+            windowing::show_panel(app);
             Ok(())
         }
         "refresh" => refresh(app).map(|_| ()),

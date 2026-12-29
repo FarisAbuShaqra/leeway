@@ -106,7 +106,7 @@ What to expect:
 - Remaining usage under 30% is drawn in a warm gray, and under 50% in a cooler gray.
 - A long account label, such as an email, is cut with an ellipsis. Hover it for the full label.
 - Hover an offer line, such as "Free reset · Weekly ×2", for the full sentence.
-- The tray menu has **Show Leeway**, **Refresh caches**, and **Quit Leeway**. Left-clicking the tray icon toggles the card, and its tooltip shows the tightest account.
+- The tray menu has **Show Leeway**, **Refresh caches**, and **Quit Leeway**. **Show Leeway** always opens the card. Left-clicking the tray icon toggles the card, and its tooltip shows the tightest account.
 
 ## Resets and boosts
 
