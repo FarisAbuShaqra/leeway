@@ -34,7 +34,7 @@ A small glass square for Windows that shows the usage left in your coding CLIs.
 
 ## Status
 
-**The installed app has been run by hand, with real Claude Code numbers.** The newest changes, such as the launch effect and the tray fixes, have so far been checked only in the browser preview and by the tests on Windows CI.
+**The desktop app has been tested by hand on one Windows PC**, with real Claude Code numbers. Other PCs and setups are untested.
 
 **Claude Code usage works through a script you connect.** It is a [status line script](#connect-claude-code) that saves your limits where Leeway reads them. The app itself does not collect usage or parse the CLIs' own data.
 
