@@ -211,6 +211,8 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
   padding-bottom: 2px;
 }
 
