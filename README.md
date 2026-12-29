@@ -104,6 +104,7 @@ What to expect:
 - Dragging the square moves it without opening the card.
 - **Open** launches the service in your browser. It reads **Switch** when you last opened a different account on the same service. Neither one changes the CLI's login.
 - Remaining usage under 30% is drawn in a warm gray, and under 50% in a cooler gray.
+- A long account label, such as an email, is cut with an ellipsis. Hover it for the full label.
 - Hover an offer line, such as "Free reset · Weekly ×2", for the full sentence.
 - The tray menu has **Show Leeway**, **Refresh caches**, and **Quit Leeway**. Left-clicking the tray icon toggles the card, and its tooltip shows the tightest account.
 

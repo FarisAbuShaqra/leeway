@@ -179,7 +179,7 @@ export function mountBar(
     article.append(logo(account.service, account.kind));
     const copy = el("div", { class: "copy" });
     const title = el("p", { class: "title" });
-    title.append(el("span", { class: "name" }, account.productName), el("span", { class: "who" }, account.label));
+    title.append(el("span", { class: "name" }, account.productName), el("span", { class: "who", title: account.label }, account.label));
     const bits: Array<Node | string> = [];
     if (account.mostRoom) bits.push("room");
     if (account.kind === "web" && account.kindLabel) {

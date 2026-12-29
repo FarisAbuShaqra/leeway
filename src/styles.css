@@ -244,7 +244,9 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
   min-width: 0;
 }
 
-.name { font-weight: 600; font-size: 12px; }
+.name { flex: none; white-space: nowrap; font-weight: 600; font-size: 12px; }
+
+.who { min-width: 0; }
 
 .who, .meta, .ago {
   color: var(--muted);
@@ -253,7 +255,7 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
 
 .who, .meta, .offer { white-space: nowrap; }
 
-.meta, .offer {
+.who, .meta, .offer {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -266,6 +268,7 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
 
 .side {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
 }
