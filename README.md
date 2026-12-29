@@ -21,7 +21,7 @@ You're deep in a session, it's going well, and then you hit the limit. Leeway le
 ## What you get
 
 - **One glance.** What's left, and when it resets.
-- **Out of the way.** 22 pixels. Drag it anywhere, hover to open, Escape to close.
+- **Out of the way.** 22 pixels. Drag it anywhere on your main screen, hover to open, move away to close.
 - **The number that matters.** Your tightest limit comes first.
 - **Reset news.** It shows publicly announced resets and boosts.
 - **No cost.** Refreshing never spends your quota.
