@@ -112,7 +112,7 @@ export function mountBar(
       dot.dataset.dragged = "false";
       return;
     }
-    if (isOpen()) closeNow();
+    if (isOpen() && pinned) closeNow();
     else openPinned();
   });
 

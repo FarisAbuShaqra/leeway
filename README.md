@@ -98,7 +98,7 @@ What to expect:
 
 ## Using it
 
-- Hover for about a third of a second, or click, to open the card. A card opened by hover closes when the pointer leaves. A card opened by click stays until you click the square again.
+- Hover for about a third of a second, or click, to open the card. A card opened by hover closes when the pointer leaves. The first click on the square keeps the card open, even if hovering already opened it. The second click closes it.
 - **Escape** or a click on **Leeway** in the header also closes it.
 - Dragging the square moves it without opening the card.
 - **Open** launches the service in your browser. It reads **Switch** when you last opened a different account on the same service. Neither one changes the CLI's login.
