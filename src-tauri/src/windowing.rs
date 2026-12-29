@@ -57,18 +57,30 @@ pub fn place_all(app: &AppHandle) {
     }
 }
 
+/// Shell-side opens and closes (tray, menu, second launch) publish, because the
+/// page did not ask for them. The state lock is released before every window
+/// call and before the publish. The page only paints a snapshot, so a publish
+/// never comes back as another show or hide.
 pub fn show_panel(app: &AppHandle) {
-    app.state::<AppState>().lock().revealed = true;
+    let _ = app.state::<AppState>().lock().reveal_bar();
     place_all(app);
     if let Some(window) = app.get_webview_window("bar") {
         let _ = window.show();
         let _ = window.set_focus();
         let _ = window.set_always_on_top(true);
     }
+    tell_page(app);
 }
 
 pub fn hide_panel(app: &AppHandle) {
     let _ = conceal(app);
+    tell_page(app);
+}
+
+fn tell_page(app: &AppHandle) {
+    if let Err(err) = crate::ops::publish(app) {
+        eprintln!("leeway: {err}");
+    }
 }
 
 pub fn toggle_panel(app: &AppHandle) {

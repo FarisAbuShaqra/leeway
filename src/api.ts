@@ -144,13 +144,22 @@ function connectPreview(shellError: string | null): Session {
 }
 
 let windowIntent: Promise<void> = Promise.resolve();
+let wantedOpen = false;
+let waiting = 0;
 
-function queueWindow(open: boolean, run: () => Promise<unknown>): void {
+/** Show the page's own open or close at once. When the last one lands, `settle` reads the real state back. */
+function queueWindow(open: boolean, run: () => Promise<unknown>, settle: () => Promise<void>): void {
   document.body.dataset.revealed = open ? "true" : "false";
+  wantedOpen = open;
+  waiting += 1;
   windowIntent = windowIntent
     .then(async () => {
-      if ((document.body.dataset.revealed === "true") !== open) return;
-      await run();
+      if (wantedOpen === open) await run();
+    })
+    .catch(() => undefined)
+    .then(async () => {
+      waiting -= 1;
+      if (waiting === 0) await settle();
     })
     .catch(() => undefined);
 }
@@ -160,13 +169,20 @@ async function connectTauri(): Promise<Session> {
     const { invoke } = await import("@tauri-apps/api/core");
     const { listen } = await import("@tauri-apps/api/event");
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    let snapshot = await invoke<Snapshot>("snapshot");
+    let latest: Snapshot | null = null;
     const listeners = new Set<(snapshot: Snapshot) => void>();
     const publish = (next: Snapshot) => {
-      snapshot = next;
-      listeners.forEach((listener) => listener(snapshot));
+      if (latest && next.revision < latest.revision) return;
+      // An open or close still on its way to the window outranks what the window said before it.
+      latest = waiting > 0 ? { ...next, revealed: wantedOpen } : next;
+      const current = latest;
+      listeners.forEach((listener) => listener(current));
     };
+    // Listen before the first read, so a change in between is not lost.
     await listen<Snapshot>("snapshot", (event) => publish(event.payload));
+    const first = await invoke<Snapshot>("snapshot");
+    publish(first);
+    const settle = async () => publish(await invoke<Snapshot>("snapshot"));
     const call = async (command: string, args?: Record<string, unknown>) => {
       publish(await invoke<Snapshot>(command, args));
     };
@@ -174,7 +190,7 @@ async function connectTauri(): Promise<Session> {
     const view: ShellView = label === "bar" || label === "panel" ? label : "both";
     return {
       get snapshot() {
-        return snapshot;
+        return latest ?? first;
       },
       preview: false,
       view,
@@ -187,10 +203,10 @@ async function connectTauri(): Promise<Session> {
           await invoke("place_dot", { x, y });
         },
         async reveal() {
-          queueWindow(true, () => invoke<boolean>("reveal_bar"));
+          queueWindow(true, () => invoke<boolean>("reveal_bar"), settle);
         },
         async conceal() {
-          queueWindow(false, () => invoke<boolean>("conceal_bar"));
+          queueWindow(false, () => invoke<boolean>("conceal_bar"), settle);
         },
         async dragBar() {
           const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -203,7 +219,7 @@ async function connectTauri(): Promise<Session> {
         setDemo: (enabled) => call("set_demo_mode", { enabled }),
         setAnnouncements: (enabled) => call("set_announcements", { enabled }),
         async hide() {
-          queueWindow(false, () => invoke("hide_panel"));
+          queueWindow(false, () => invoke("hide_panel"), settle);
         },
         async togglePanel() {
           await invoke("toggle_panel");

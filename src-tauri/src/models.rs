@@ -371,6 +371,8 @@ pub struct GroupView {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
+    /// Rises with every snapshot taken, so the page can ignore one that arrives late.
+    pub revision: u64,
     pub groups: Vec<GroupView>,
     pub bar: Vec<BarChip>,
     pub recommendation: Option<Recommendation>,

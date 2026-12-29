@@ -129,6 +129,7 @@ pub fn assemble(
     }
 
     Snapshot {
+        revision: 0,
         groups,
         bar,
         recommendation,

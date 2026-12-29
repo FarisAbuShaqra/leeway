@@ -45,6 +45,7 @@ export function mountBar(
 
   const paint = (next: Snapshot) => {
     snapshot = next;
+    if (!next.revealed) pinned = false;
     dot.className = `dot tone-${next.worstTone}`;
     dot.setAttribute("aria-expanded", next.revealed ? "true" : "false");
     if (busy()) {

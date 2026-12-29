@@ -74,6 +74,8 @@ export interface GroupView {
 }
 
 export interface Snapshot {
+  /** Rises with every snapshot taken. A lower one arrived late. */
+  revision: number;
   groups: GroupView[];
   bar: BarChip[];
   recommendation: Recommendation | null;
