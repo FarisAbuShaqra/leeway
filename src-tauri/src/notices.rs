@@ -217,13 +217,27 @@ pub fn qualify(service_name: &str, notice: &CapacityNotice) -> NoticeView {
     } else {
         clip(&notice.bar, 40)
     };
+    let (bar, detail) = if notice.source == NoticeSource::Tracker {
+        (announced_bar(&bar), notice.detail.replace(" available", " announced"))
+    } else {
+        (bar, notice.detail.clone())
+    };
     NoticeView {
         kind: notice.kind,
         source: notice.source,
         bar,
-        detail: qualify_detail(service_name, &notice.detail),
+        detail: qualify_detail(service_name, &detail),
         until_ms: notice.until_ms,
     }
+}
+
+/// A tracker reports what was announced to everyone. "Banked reset" alone would
+/// read as credit on this account, so every tracker line says it was announced.
+fn announced_bar(bar: &str) -> String {
+    if bar.to_lowercase().contains("announced") {
+        return bar.to_string();
+    }
+    format!("{} announced", clip(bar, 30))
 }
 
 pub fn parse_stamp(text: &str) -> Option<i64> {
@@ -469,7 +483,7 @@ fn explicit_tracker(service: ServiceId, entry: &Value) -> Option<CapacityNotice>
         .and_then(Value::as_str)
         .map(|text| clip(text, 96))
         .filter(|text| !text.is_empty())
-        .unwrap_or_else(|| bar.clone());
+        .unwrap_or_else(|| announced_bar(&bar));
     let until_ms = entry
         .get("until")
         .and_then(Value::as_str)
@@ -608,6 +622,7 @@ fn qualify_detail(service_name: &str, detail: &str) -> String {
     match detail.as_str() {
         "Free reset available" => format!("{service_name} free reset available"),
         "Banked reset available" => format!("{service_name} banked reset available"),
+        "Free reset announced" => format!("{service_name} free reset announced"),
         "Reset announced" => format!("{service_name} reset announced"),
         "Usage reset announced" => format!("{service_name} usage reset announced"),
         "Banked reset announced" => format!("{service_name} banked reset announced"),
@@ -752,6 +767,36 @@ mod tests {
         assert!(hidden.is_empty());
         let kept = apply_feed(Vec::new(), &tracker, true);
         assert_eq!(kept[0].detail, "Claude banked reset announced");
+    }
+
+    #[test]
+    fn tracker_lines_never_read_as_account_credit() {
+        let now = parse_stamp("2026-12-27T15:20:00Z").unwrap();
+        let events = r#"{ "events": [
+            { "provider": "claude", "type": "card", "landedAt": "2026-12-26T19:45:12Z" }
+        ] }"#;
+        let products = r#"{ "products": { "claude": {
+            "latest_event": { "kind": "banked", "ts": "2026-12-26T19:45:12Z" }
+        } } }"#;
+        let services = r#"{ "services": { "claude": [{ "kind": "bankedReset", "bar": "Banked reset" }] } }"#;
+        for feed in [events, products, services] {
+            let parsed = parse_tracker(feed, now);
+            let view = qualify("Claude", &parsed[&ServiceId::Claude][0]);
+            assert_eq!(view.source, NoticeSource::Tracker);
+            assert_eq!(view.bar, "Banked reset announced");
+            assert!(view.detail.ends_with("banked reset announced"), "{}", view.detail);
+        }
+        let free = r#"{ "services": { "claude": [{ "kind": "freeReset", "detail": "Free reset available" }] } }"#;
+        let view = qualify("Claude", &parse_tracker(free, now)[&ServiceId::Claude][0]);
+        assert_eq!(view.bar, "Free reset announced");
+        assert_eq!(view.detail, "Claude free reset announced");
+    }
+
+    #[test]
+    fn an_account_banked_reset_keeps_its_own_words() {
+        let view = qualify("Claude", &banked_notice(1));
+        assert_eq!(view.bar, "Banked reset");
+        assert_eq!(view.detail, "Claude banked reset available");
     }
 
     #[test]

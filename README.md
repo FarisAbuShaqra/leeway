@@ -34,7 +34,7 @@ A small glass square for Windows that shows the usage left in your coding CLIs.
 
 ## Status
 
-**The desktop window has not been tested by hand.** The app compiles and passes its tests on Windows CI, but only the browser preview has been run and looked at. The sections below describe the desktop app as the code is written.
+**The installed app has been run by hand, with real Claude Code numbers.** The newest changes, such as the launch effect and the tray fixes, have so far been checked only in the browser preview and by the tests on Windows CI.
 
 **Claude Code usage works through a script you connect.** It is a [status line script](#connect-claude-code) that saves your limits where Leeway reads them. The app itself does not collect usage or parse the CLIs' own data.
 
@@ -120,7 +120,7 @@ Leeway looks for them in two places.
 
 **The usage cache comes first.** It can state credits, banked resets, and boosts directly. Leeway also compares each reading with the previous one. If the tightest window jumps from under 85% to at least 98%, by 20 points or more, with over 15 minutes left on the old countdown, it is reported as a free reset. The first reading only sets a baseline.
 
-**Public trackers fill the gaps.** Leeway polls [whenreset.dev](https://data.whenreset.dev/resets.json), then [whenreset.app](https://whenreset.app/api/v1/latest.json) if the first fails. It shows scheduled resets, usage resets from the last 36 hours, and banked resets from the last 21 days. A free or banked reset in the cache hides tracker reset lines for that account.
+**Public trackers fill the gaps.** Leeway polls [whenreset.dev](https://data.whenreset.dev/resets.json), then [whenreset.app](https://whenreset.app/api/v1/latest.json) if the first fails. It shows scheduled resets, usage resets from the last 36 hours, and banked resets from the last 21 days. Every tracker line says it was announced, such as "Banked reset announced", because it is public news and not credit on your account. "Banked reset" alone comes from your own usage cache. A free or banked reset in the cache hides tracker reset lines for that account.
 
 ## Network and privacy
 
@@ -215,7 +215,7 @@ cd src-tauri
 cargo test
 ```
 
-They cover reset labels, demo account order, cache parsing, tracker parsing, and where the card opens. CI runs the frontend build, the tests, and a debug build on Windows. It also builds the installer and keeps it as the `leeway-windows-installer` artifact.
+They cover reset labels, launches and card state, demo account order, cache parsing, tracker parsing, and where the card opens. CI runs the frontend build, the tests, and a debug build on Windows. It also builds the installer and keeps it as the `leeway-windows-installer` artifact.
 
 ## License
 
