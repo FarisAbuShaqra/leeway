@@ -416,6 +416,7 @@ mod tests {
             note: String::new(),
             source: ReadingSource::Cache,
             notices: Vec::new(),
+            updated_at_ms: None,
         }
     }
 

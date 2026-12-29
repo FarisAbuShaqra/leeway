@@ -199,6 +199,7 @@ impl Inner {
                 note: String::new(),
                 source: ReadingSource::None,
                 notices,
+                updated_at_ms: None,
             });
         }
     }

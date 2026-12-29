@@ -107,6 +107,7 @@ fn demo(
             note: note.to_string(),
             source: ReadingSource::Demo,
             notices,
+            updated_at_ms: None,
         }),
     }
 }

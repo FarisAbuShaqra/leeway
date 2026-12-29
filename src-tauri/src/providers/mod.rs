@@ -11,11 +11,13 @@
 //!
 //! [`UsageProvider::read_cached`] is the only refresh path. The default
 //! implementation reads JSON files on disk. It does not open a socket.
+//! Codex falls back to the limits in its own session logs, see `codex_log`.
 //! Credentials are not passed in. Extra credits, banked resets, and boosts
 //! are fields in that same file. Public announcement trackers live in
 //! `announcements` and are not called from here.
 
 mod claude;
+mod codex_log;
 pub(crate) mod fixtures;
 mod gemini;
 mod grok;
@@ -57,6 +59,11 @@ pub trait UsageProvider: Send + Sync {
     }
 
     fn read_cached(&self, ctx: &RefreshContext, account: &StoredAccount) -> Option<CapacityReading> {
+        self.read_supplied(ctx, account)
+    }
+
+    /// A usage file the user supplied. It wins over anything a provider can find itself.
+    fn read_supplied(&self, ctx: &RefreshContext, account: &StoredAccount) -> Option<CapacityReading> {
         let mut paths = vec![ctx.cache_dir.join(format!("{}.json", account.id))];
         paths.extend(self.extra_cache_paths(account));
         for path in paths {
@@ -116,7 +123,15 @@ pub fn home_dir() -> Option<PathBuf> {
 
 pub fn read_cache_file(path: &Path, now_ms: i64) -> Option<CapacityReading> {
     let text = read_small(path)?;
-    read_cache_at(&text, now_ms)
+    let mut reading = read_cache_at(&text, now_ms)?;
+    reading.updated_at_ms = modified_ms(path);
+    Some(reading)
+}
+
+fn modified_ms(path: &Path) -> Option<i64> {
+    let modified = std::fs::metadata(path).ok()?.modified().ok()?;
+    let since = modified.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(since.as_millis() as i64)
 }
 
 /// Parse a usage cache. Unknown fields are ignored and never logged.
@@ -155,6 +170,7 @@ pub fn read_cache_at(text: &str, now_ms: i64) -> Option<CapacityReading> {
         note: file.note.unwrap_or_default(),
         source: ReadingSource::Cache,
         notices: parsed,
+        updated_at_ms: None,
     })
 }
 

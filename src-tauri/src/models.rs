@@ -258,6 +258,8 @@ pub struct CapacityReading {
     pub note: String,
     pub source: ReadingSource,
     pub notices: Vec<CapacityNotice>,
+    /// When the numbers were written down, not when Leeway read them.
+    pub updated_at_ms: Option<i64>,
 }
 
 /// Account as stored on disk. Secrets are not in this struct.
