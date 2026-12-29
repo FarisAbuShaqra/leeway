@@ -18,6 +18,7 @@
 
 mod claude;
 mod codex_log;
+mod detect;
 pub(crate) mod fixtures;
 mod gemini;
 mod grok;
@@ -87,6 +88,10 @@ impl Registry {
                 Box::new(openai::OpenAiProvider),
                 Box::new(gemini::GeminiProvider),
                 Box::new(grok::GrokProvider),
+                Box::new(detect::COPILOT),
+                Box::new(detect::CURSOR),
+                Box::new(detect::KIMI),
+                Box::new(detect::MUSE),
             ],
         }
     }
@@ -393,7 +398,7 @@ mod tests {
     }
 
     #[test]
-    fn registry_lists_the_four_services_in_order() {
+    fn registry_lists_every_service_in_order() {
         let registry = Registry::builtin();
         assert_eq!(
             registry.ids(),
@@ -401,9 +406,14 @@ mod tests {
                 ServiceId::Claude,
                 ServiceId::Openai,
                 ServiceId::Gemini,
-                ServiceId::Grok
+                ServiceId::Grok,
+                ServiceId::Copilot,
+                ServiceId::Cursor,
+                ServiceId::Kimi,
+                ServiceId::Muse
             ]
         );
+        assert_eq!(registry.ids(), ServiceId::ALL.to_vec());
     }
 
     #[test]

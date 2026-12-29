@@ -22,14 +22,22 @@ pub enum ServiceId {
     Openai,
     Gemini,
     Grok,
+    Copilot,
+    Cursor,
+    Kimi,
+    Muse,
 }
 
 impl ServiceId {
-    pub const ALL: [ServiceId; 4] = [
+    pub const ALL: [ServiceId; 8] = [
         ServiceId::Claude,
         ServiceId::Openai,
         ServiceId::Gemini,
         ServiceId::Grok,
+        ServiceId::Copilot,
+        ServiceId::Cursor,
+        ServiceId::Kimi,
+        ServiceId::Muse,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -38,6 +46,10 @@ impl ServiceId {
             Self::Openai => "openai",
             Self::Gemini => "gemini",
             Self::Grok => "grok",
+            Self::Copilot => "copilot",
+            Self::Cursor => "cursor",
+            Self::Kimi => "kimi",
+            Self::Muse => "muse",
         }
     }
 
@@ -49,6 +61,10 @@ impl ServiceId {
             Self::Openai => "Codex",
             Self::Gemini => "Antigravity",
             Self::Grok => "Grok",
+            Self::Copilot => "GitHub Copilot",
+            Self::Cursor => "Cursor",
+            Self::Kimi => "Kimi Code",
+            Self::Muse => "Muse Code",
         }
     }
 
@@ -77,6 +93,10 @@ impl ServiceId {
             (Self::Gemini, AccountKind::Cli) => "https://antigravity.google/",
             (Self::Gemini, AccountKind::Web) => "https://gemini.google.com/app",
             (Self::Grok, _) => "https://grok.com/",
+            (Self::Copilot, _) => "https://github.com/settings/copilot",
+            (Self::Cursor, _) => "https://cursor.com/dashboard",
+            (Self::Kimi, _) => "https://www.kimi.com/code",
+            (Self::Muse, _) => "https://dev.meta.ai/",
         }
     }
 }

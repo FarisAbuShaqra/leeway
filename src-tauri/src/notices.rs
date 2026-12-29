@@ -607,7 +607,7 @@ fn tracker_name(service: ServiceId) -> &'static str {
         ServiceId::Claude => "Claude Code",
         ServiceId::Openai => "Codex",
         ServiceId::Gemini => "Antigravity",
-        ServiceId::Grok => "Grok",
+        other => other.short_name(),
     }
 }
 

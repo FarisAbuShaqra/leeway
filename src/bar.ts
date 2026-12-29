@@ -3,7 +3,7 @@ import { el } from "./dom";
 import { applyTicks, formatAgo, formatResets, hasOwnRow } from "./format";
 import { logo } from "./logos";
 import type { AccountView, ServiceId, Snapshot } from "./types";
-import { groupName, SERVICE_ORDER } from "./urls";
+import { ADDABLE, groupName } from "./urls";
 
 const HOVER_OPEN_MS = 300;
 const LEAVE_MS = 180;
@@ -299,7 +299,7 @@ export function mountBar(
     const details = el("details", { class: "add" });
     details.append(el("summary", {}, "Add an account"));
     const form = el("div", { class: "form" });
-    const service = select(SERVICE_ORDER.map((id) => [id, groupName(id)]));
+    const service = select(ADDABLE.map((id) => [id, groupName(id)]));
     const kind = select([
       ["cli", "CLI"],
       ["web", "Web"],

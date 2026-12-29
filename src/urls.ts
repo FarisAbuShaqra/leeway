@@ -11,6 +11,10 @@ export function openUrl(service: ServiceId, kind: AccountKind): string {
   if (service === "claude") return "https://claude.ai/new";
   if (service === "gemini" && kind === "cli") return "https://antigravity.google/";
   if (service === "gemini") return "https://gemini.google.com/app";
+  if (service === "copilot") return "https://github.com/settings/copilot";
+  if (service === "cursor") return "https://cursor.com/dashboard";
+  if (service === "kimi") return "https://www.kimi.com/code";
+  if (service === "muse") return "https://dev.meta.ai/";
   return "https://grok.com/";
 }
 
@@ -18,6 +22,10 @@ export function shortName(service: ServiceId): string {
   if (service === "openai") return "Codex";
   if (service === "claude") return "Claude Code";
   if (service === "gemini") return "Antigravity";
+  if (service === "copilot") return "GitHub Copilot";
+  if (service === "cursor") return "Cursor";
+  if (service === "kimi") return "Kimi Code";
+  if (service === "muse") return "Muse Code";
   return "Grok";
 }
 
@@ -38,4 +46,7 @@ export function kindLabel(kind: AccountKind): string {
   return kind === "cli" ? "CLI" : "Web";
 }
 
-export const SERVICE_ORDER: ServiceId[] = ["claude", "openai", "gemini", "grok"];
+export const SERVICE_ORDER: ServiceId[] = ["claude", "openai", "gemini", "grok", "copilot", "cursor", "kimi", "muse"];
+
+/** Offered in the add form. The other tools are only ever found, never added by hand. */
+export const ADDABLE: ServiceId[] = ["claude", "openai", "gemini", "grok"];

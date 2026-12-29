@@ -9,8 +9,23 @@ export function logo(service: ServiceId, kind: AccountKind): SVGElement {
   if (service === "claude") return filled("0 0 24 24", CLAUDE, "#D97757");
   if (service === "openai") return filled("0 0 24 24", OPENAI, "#f2f4f6");
   if (service === "grok") return filled("0 0 256 246", GROK, "#f2f4f6");
+  if (service !== "gemini") return plain();
   if (service === "gemini" && kind === "web") return filled("0 0 24 24", GEMINI, "#8ab4f8");
   return antigravity();
+}
+
+/** An empty outline for a tool Leeway can only notice. */
+function plain(): SVGSVGElement {
+  const node = svg("0 0 24 24");
+  const box = document.createElementNS(SVG, "rect");
+  for (const [name, value] of Object.entries({ x: "4", y: "4", width: "16", height: "16", rx: "5" })) {
+    box.setAttribute(name, value);
+  }
+  box.setAttribute("fill", "none");
+  box.setAttribute("stroke", "#7d838c");
+  box.setAttribute("stroke-width", "2");
+  node.append(box);
+  return node;
 }
 
 function filled(viewBox: string, d: string, fill: string): SVGSVGElement {

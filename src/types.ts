@@ -1,6 +1,6 @@
 /** Snapshot shape. Field names match the Rust `Snapshot` serde output. */
 
-export type ServiceId = "claude" | "openai" | "gemini" | "grok";
+export type ServiceId = "claude" | "openai" | "gemini" | "grok" | "copilot" | "cursor" | "kimi" | "muse";
 export type AccountKind = "cli" | "web";
 export type Dock = "top" | "taskbar" | "float";
 export type FloatEdge = "bottom" | "left" | "right";
