@@ -3,8 +3,8 @@
 //! puts there. None of these has a source of remaining usage that is safe to read.
 
 use super::claude::session_cache;
-use super::{DiscoveredAccount, UsageProvider, stable_id};
-use crate::models::{AccountKind, ServiceId, StoredAccount};
+use super::{DiscoveredAccount, RefreshContext, UsageProvider, stable_id};
+use crate::models::{AccountKind, CapacityReading, ServiceId, StoredAccount};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -76,6 +76,19 @@ impl UsageProvider for FolderProvider {
     }
 }
 
+/// Replit runs in the browser. There is nothing to find, and never a number to show.
+pub struct ReplitProvider;
+
+impl UsageProvider for ReplitProvider {
+    fn id(&self) -> ServiceId {
+        ServiceId::Replit
+    }
+
+    fn read_cached(&self, _ctx: &RefreshContext, _account: &StoredAccount) -> Option<CapacityReading> {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,6 +110,25 @@ mod tests {
         let found = MUSE.discover(&root);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].account.service, ServiceId::Muse);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn replit_never_shows_a_percentage() {
+        let root = std::env::temp_dir().join(format!("leeway-replit-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("r1.json"), r#"{ "windows": [ { "label": "Weekly", "remainingPct": 50 } ] }"#).unwrap();
+        let account = StoredAccount {
+            id: "r1".into(),
+            service: ServiceId::Replit,
+            label: "Web".into(),
+            kind: AccountKind::Web,
+            session_path: None,
+            has_credential: false,
+            discovery_key: None,
+        };
+        let ctx = RefreshContext { cache_dir: root.clone(), now_ms: 0 };
+        assert!(ReplitProvider.read_cached(&ctx, &account).is_none());
         let _ = std::fs::remove_dir_all(&root);
     }
 }

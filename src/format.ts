@@ -25,9 +25,9 @@ export function formatAgo(thenMs: number, nowMs = Date.now()): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-/** Accounts without a number share one line. Keep in step with `has_own_row` in `src-tauri/src/models.rs`. */
+/** Accounts without a number or a web link share one line. Keep in step with `has_own_row` in `src-tauri/src/models.rs`. */
 export function hasOwnRow(account: AccountView): boolean {
-  return account.remainingPct != null;
+  return account.remainingPct != null || account.webOnly;
 }
 
 export function cardRows(snapshot: Snapshot): number {

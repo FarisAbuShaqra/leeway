@@ -26,10 +26,11 @@ pub enum ServiceId {
     Cursor,
     Kimi,
     Muse,
+    Replit,
 }
 
 impl ServiceId {
-    pub const ALL: [ServiceId; 8] = [
+    pub const ALL: [ServiceId; 9] = [
         ServiceId::Claude,
         ServiceId::Openai,
         ServiceId::Gemini,
@@ -38,6 +39,7 @@ impl ServiceId {
         ServiceId::Cursor,
         ServiceId::Kimi,
         ServiceId::Muse,
+        ServiceId::Replit,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -50,6 +52,7 @@ impl ServiceId {
             Self::Cursor => "cursor",
             Self::Kimi => "kimi",
             Self::Muse => "muse",
+            Self::Replit => "replit",
         }
     }
 
@@ -65,6 +68,7 @@ impl ServiceId {
             Self::Cursor => "Cursor",
             Self::Kimi => "Kimi Code",
             Self::Muse => "Muse Code",
+            Self::Replit => "Replit",
         }
     }
 
@@ -97,7 +101,13 @@ impl ServiceId {
             (Self::Cursor, _) => "https://cursor.com/dashboard",
             (Self::Kimi, _) => "https://www.kimi.com/code",
             (Self::Muse, _) => "https://dev.meta.ai/",
+            (Self::Replit, _) => "https://replit.com/usage",
         }
+    }
+
+    /// Usage is only on a web page. The row links to it and never shows a percentage.
+    pub fn web_only(self) -> bool {
+        self == Self::Replit
     }
 }
 
@@ -352,13 +362,15 @@ pub struct AccountView {
     pub open_url: String,
     pub session_path: Option<String>,
     pub notices: Vec<NoticeView>,
+    /// True for a row that only links to a usage page, labelled "Check on web".
+    pub web_only: bool,
     /// When the percentage was last updated at its source. None without a percentage.
     pub updated_at_ms: Option<i64>,
 }
 
 impl AccountView {
     pub fn has_own_row(&self) -> bool {
-        self.remaining_pct.is_some()
+        self.remaining_pct.is_some() || self.web_only
     }
 }
 
@@ -430,7 +442,7 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    /// Lines the card needs: one per account with a number, plus one for all the
+    /// Lines the card needs: one per account with a number or a web link, plus one for all the
     /// rest together. Keep in step with `cardRows` in `src/format.ts`.
     pub fn card_rows(&self) -> usize {
         let accounts = || self.groups.iter().flat_map(|group| group.accounts.iter());

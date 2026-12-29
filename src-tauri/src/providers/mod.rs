@@ -92,6 +92,7 @@ impl Registry {
                 Box::new(detect::CURSOR),
                 Box::new(detect::KIMI),
                 Box::new(detect::MUSE),
+                Box::new(detect::ReplitProvider),
             ],
         }
     }
@@ -410,7 +411,8 @@ mod tests {
                 ServiceId::Copilot,
                 ServiceId::Cursor,
                 ServiceId::Kimi,
-                ServiceId::Muse
+                ServiceId::Muse,
+                ServiceId::Replit
             ]
         );
         assert_eq!(registry.ids(), ServiceId::ALL.to_vec());

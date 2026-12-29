@@ -258,6 +258,7 @@ impl Inner {
     }
 
     pub fn add_account(&mut self, incoming: NewAccount) -> Result<(), String> {
+        let incoming = if incoming.service.web_only() { as_web_link(incoming) } else { incoming };
         if self.config.accounts.len() >= MAX_ACCOUNTS {
             return Err("Leeway keeps this list small. Remove one first.".into());
         }
@@ -386,6 +387,18 @@ impl Inner {
         config.refresh_secs = clamp_refresh(config.refresh_secs);
         let body = serde_json::to_string_pretty(&config).map_err(|err| err.to_string())?;
         write_atomic(&path, body.as_bytes())
+    }
+}
+
+/// A web link needs no folder and no secret, so none is kept even if one was sent.
+fn as_web_link(incoming: NewAccount) -> NewAccount {
+    let label = if incoming.label.trim().is_empty() { "Web".to_string() } else { incoming.label };
+    NewAccount {
+        service: incoming.service,
+        label,
+        kind: AccountKind::Web,
+        session_path: None,
+        secret: None,
     }
 }
 
@@ -571,6 +584,20 @@ mod tests {
         assert!(!still_installed(&account));
         account.discovery_key = None;
         assert!(still_installed(&account));
+    }
+
+    #[test]
+    fn a_web_link_keeps_no_path_and_no_secret() {
+        let link = as_web_link(NewAccount {
+            service: ServiceId::Replit,
+            label: "  ".into(),
+            kind: AccountKind::Cli,
+            session_path: Some("C:/somewhere".into()),
+            secret: Some("made-up".into()),
+        });
+        assert_eq!(link.label, "Web");
+        assert_eq!(link.kind, AccountKind::Web);
+        assert!(link.session_path.is_none() && link.secret.is_none());
     }
 
     #[test]

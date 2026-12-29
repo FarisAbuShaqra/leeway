@@ -261,6 +261,7 @@ fn present(
             list.sort_by_key(|notice| (notice.kind.rank(), notice.source.rank()));
             list
         },
+        web_only: service.web_only(),
         updated_at_ms: item.binding.and(item.updated_at_ms),
     }
 }
@@ -569,6 +570,10 @@ mod tests {
         assert_eq!(snapshot.find("none").unwrap().updated_at_ms, None);
         assert_eq!(build(vec![known("only", ServiceId::Claude, 0.5)]).card_rows(), 1);
         assert_eq!(build(Vec::new()).card_rows(), 0);
+        let web = build(vec![account("r", ServiceId::Replit, "Web", AccountKind::Web, None)]);
+        assert!(web.find("r").unwrap().web_only);
+        assert_eq!(web.find("r").unwrap().remaining_pct, None);
+        assert_eq!(web.card_rows(), 1);
     }
 
     #[test]

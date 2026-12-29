@@ -3,7 +3,7 @@ import { el } from "./dom";
 import { applyTicks, formatAgo, formatResets, hasOwnRow } from "./format";
 import { logo } from "./logos";
 import type { AccountView, ServiceId, Snapshot } from "./types";
-import { ADDABLE, groupName } from "./urls";
+import { ADDABLE, groupName, webOnly } from "./urls";
 
 const HOVER_OPEN_MS = 300;
 const LEAVE_MS = 180;
@@ -204,7 +204,9 @@ export function mountBar(
     title.append(el("span", { class: "name" }, account.productName), el("span", { class: "who", title: account.label }, account.label));
     const bits: Array<Node | string> = [];
     if (account.mostRoom) bits.push("room");
-    if (account.kind === "web" && account.kindLabel) {
+    if (account.webOnly) {
+      bits.push("Check on web");
+    } else if (account.kind === "web" && account.kindLabel) {
       if (bits.length) bits.push(" · ");
       bits.push(account.kindLabel);
     }
@@ -240,7 +242,9 @@ export function mountBar(
       );
     }
     const side = el("div", { class: "side" });
-    side.append(el("span", { class: "pct num" }, account.remainingPct == null ? "—" : `${account.remainingPct}%`));
+    if (!account.webOnly) {
+      side.append(el("span", { class: "pct num" }, account.remainingPct == null ? "—" : `${account.remainingPct}%`));
+    }
     const action = el("button", { class: "quiet", type: "button" }, account.actionLabel);
     action.addEventListener("click", () => {
       void run(() => actions.activate(account.id));
@@ -317,6 +321,11 @@ export function mountBar(
       placeholder: "Secret, optional",
       "aria-label": "Secret",
       autocomplete: "off",
+    });
+    // A web link needs only a label.
+    service.addEventListener("change", () => {
+      const link = webOnly((service as HTMLSelectElement).value as ServiceId);
+      for (const field of [kind, path, secret]) field.hidden = link;
     });
     const submit = el("button", { class: "quiet", type: "button" }, "Add");
     submit.addEventListener("click", () => {

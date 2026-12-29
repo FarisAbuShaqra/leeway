@@ -19,7 +19,7 @@ import type {
   ServiceId,
   Snapshot,
 } from "./types";
-import { groupName, kindLabel, openUrl, productName, SERVICE_ORDER, shortName } from "./urls";
+import { groupName, kindLabel, openUrl, productName, SERVICE_ORDER, shortName, webOnly } from "./urls";
 
 export const QUOTA_LINE = "Refresh reads local caches only. It does not spend quota.";
 
@@ -154,13 +154,14 @@ export function previewActivate(id: string): Snapshot {
 export function previewAdd(account: NewAccount): Snapshot {
   if (account.secret && account.secret.length > 0) throw new Error(PREVIEW_SECRET);
   if (state.accounts.length >= 24) throw new Error("Leeway keeps this list small. Remove one first.");
-  const label = cleanLabel(account.label);
-  const sessionPath = cleanPath(account.sessionPath);
+  const link = webOnly(account.service);
+  const label = cleanLabel(link && !account.label.trim() ? "Web" : account.label);
+  const sessionPath = link ? null : cleanPath(account.sessionPath);
   state.accounts.push({
     id: `${account.service}-${Date.now()}`,
     service: account.service,
     label,
-    kind: account.kind,
+    kind: link ? "web" : account.kind,
     sessionPath,
     hasCredential: false,
     windows: [],
@@ -439,6 +440,7 @@ function present(
     openUrl: openUrl(draft.service, draft.kind),
     sessionPath: draft.sessionPath,
     notices: item.notices,
+    webOnly: webOnly(draft.service),
     updatedAtMs: item.binding == null || draft.updatedMinsAgo == null ? null : now - draft.updatedMinsAgo * 60_000,
   };
 }
