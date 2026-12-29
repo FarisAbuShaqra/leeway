@@ -153,6 +153,23 @@ body:not(.preview)[data-revealed="true"] .card {
   max-height: none;
 }
 
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* Inset, because the open card fills its window and an outer glow would be cut off. */
+  box-shadow: inset 0 0 0 1px rgba(214, 226, 240, 0.75), inset 0 0 26px rgba(190, 210, 235, 0.42);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card.launching::after { animation: launch-glow 1.5s ease-in-out 2; }
+
+@keyframes launch-glow {
+  50% { opacity: 1; }
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -388,5 +405,5 @@ body.preview .card {
 body.preview[data-revealed="true"] .rows { max-height: 300px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .orb, .dot { animation: none; transition: none; }
+  .card, .orb, .dot, .card.launching::after { animation: none; transition: none; }
 }

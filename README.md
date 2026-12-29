@@ -51,7 +51,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:1420. The preview uses sample data and does not store secrets.
+Open http://localhost:1420. The preview uses sample data and does not store secrets. It plays the launch effect when the page loads. To play it again, run `dispatchEvent(new Event("leeway:launch"))` in the browser console.
 
 The desktop app also needs the MSVC Rust toolchain and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for Windows:
 
@@ -98,6 +98,7 @@ What to expect:
 
 ## Using it
 
+- Starting Leeway brings the square to the front and opens the card for about 4 seconds, with a soft glow that pulses twice. Starting it again while it is running does the same. The card stays open if the mouse is on it or you click it. With reduced motion turned on in Windows, it opens without the glow.
 - Hover for about a third of a second, or click, to open the card. A card opened by hover closes when the pointer leaves. The first click on the square keeps the card open, even if hovering already opened it. The second click closes it.
 - **Escape** or a click on **Leeway** in the header also closes it.
 - Dragging the square moves it without opening the card.

@@ -4,6 +4,7 @@ import {
   previewRefresh,
   previewRemove,
   previewConceal,
+  previewLaunch,
   previewPin,
   previewPlace,
   previewReveal,
@@ -64,6 +65,8 @@ function connectPreview(shellError: string | null): Session {
   const run = (work: () => Snapshot) => {
     publish(work());
   };
+  // Stands in for launching the desktop app again.
+  window.addEventListener("leeway:launch", () => run(previewLaunch));
   return {
     get snapshot() {
       return snapshot;

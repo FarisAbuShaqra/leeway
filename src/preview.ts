@@ -49,6 +49,7 @@ interface PreviewState {
   placeX: number;
   placeY: number;
   revealed: boolean;
+  launches: number;
   announcements: boolean;
   refreshSecs: number;
   startedMs: number;
@@ -66,7 +67,8 @@ const state: PreviewState = {
   floatAlong: 0.5,
   placeX: 0.72,
   placeY: 0.2,
-  revealed: false,
+  revealed: true,
+  launches: 1,
   announcements: true,
   refreshSecs: 60,
   startedMs: Date.now(),
@@ -107,6 +109,12 @@ export function previewPlace(x: number, y: number): Snapshot {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return previewSnapshot();
   state.placeX = Math.min(1, Math.max(0, x));
   state.placeY = Math.min(1, Math.max(0, y));
+  return previewSnapshot();
+}
+
+export function previewLaunch(): Snapshot {
+  state.launches += 1;
+  state.revealed = true;
   return previewSnapshot();
 }
 
@@ -328,6 +336,7 @@ function assemble(drafts: Draft[], live: PreviewState): Snapshot {
     placeX: live.placeX,
     placeY: live.placeY,
     revealed: live.revealed,
+    launches: live.launches,
     refreshedAtMs: now,
     refreshSecs: live.refreshSecs,
     quotaLine: QUOTA_LINE,

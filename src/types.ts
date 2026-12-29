@@ -87,6 +87,8 @@ export interface Snapshot {
   placeX: number;
   placeY: number;
   revealed: boolean;
+  /** Rises on the first start and on every repeat launch. */
+  launches: number;
   refreshedAtMs: number;
   refreshSecs: number;
   quotaLine: string;

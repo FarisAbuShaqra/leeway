@@ -7,6 +7,7 @@ import { groupName, SERVICE_ORDER } from "./urls";
 
 const HOVER_OPEN_MS = 300;
 const LEAVE_MS = 180;
+const LAUNCH_MS = 4000;
 const DRAG_PX = 6;
 const ANCHOR = 24;
 const INSET = 8;
@@ -29,6 +30,8 @@ export function mountBar(
   let hoverLatch = false;
   let concealTimer = 0;
   let hoverTimer = 0;
+  let launchTimer = 0;
+  let launchesSeen = 0;
   let pointerX = -1;
   let pointerY = -1;
 
@@ -45,9 +48,16 @@ export function mountBar(
 
   const paint = (next: Snapshot) => {
     snapshot = next;
-    if (!next.revealed) pinned = false;
+    if (!next.revealed) {
+      pinned = false;
+      endLaunch();
+    }
     dot.className = `dot tone-${next.worstTone}`;
     dot.setAttribute("aria-expanded", next.revealed ? "true" : "false");
+    if (next.launches !== launchesSeen) {
+      launchesSeen = next.launches;
+      startLaunch();
+    }
     if (busy()) {
       pending = true;
       return;
@@ -55,6 +65,13 @@ export function mountBar(
     pending = false;
     render();
   };
+
+  card.addEventListener("click", () => {
+    if (launchTimer) pinned = true;
+  });
+  card.addEventListener("animationend", (event) => {
+    if (event.animationName === "launch-glow") card.classList.remove("launching");
+  });
 
   card.addEventListener("focusout", () => {
     window.setTimeout(() => {
@@ -85,6 +102,7 @@ export function mountBar(
     notePointer(event);
     window.clearTimeout(hoverTimer);
     hoverLatch = false;
+    if (launchTimer) return;
     if (pinned || frame.dataset.dragging === "true" || frame.dataset.pressed === "true") return;
     window.clearTimeout(concealTimer);
     concealTimer = window.setTimeout(() => {
@@ -312,6 +330,31 @@ export function mountBar(
     return Boolean(hit && frame.contains(hit));
   }
 
+  function startLaunch(): void {
+    window.clearTimeout(launchTimer);
+    window.clearTimeout(hoverTimer);
+    window.clearTimeout(concealTimer);
+    hoverLatch = false;
+    card.classList.remove("launching");
+    void card.offsetWidth; // Restarts the animation when it is already running.
+    card.classList.add("launching");
+    // A close that was already on its way would win otherwise.
+    void actions.reveal();
+    launchTimer = window.setTimeout(() => {
+      launchTimer = 0;
+      // Only the live hover state counts. The last pointer position can be stale by now.
+      if (pinned || !isOpen() || frame.matches(":hover")) return;
+      closeNow();
+      hoverLatch = false;
+    }, LAUNCH_MS);
+  }
+
+  function endLaunch(): void {
+    window.clearTimeout(launchTimer);
+    launchTimer = 0;
+    card.classList.remove("launching");
+  }
+
   function openPinned(): void {
     pinned = true;
     hoverLatch = false;
@@ -322,6 +365,7 @@ export function mountBar(
   }
 
   function closeNow(): void {
+    endLaunch();
     pinned = false;
     hoverLatch = stillInside();
     window.clearTimeout(hoverTimer);
@@ -406,7 +450,7 @@ export function mountBar(
         if (dragged && preview) void actions.place(placed.x, placed.y);
         if (frame.matches(":hover") || stillInside()) {
           window.clearTimeout(concealTimer);
-        } else if (!pinned && isOpen()) {
+        } else if (!pinned && !launchTimer && isOpen()) {
           window.clearTimeout(concealTimer);
           concealTimer = window.setTimeout(() => {
             if (pinned || frame.dataset.dragging === "true" || frame.matches(":hover")) return;
