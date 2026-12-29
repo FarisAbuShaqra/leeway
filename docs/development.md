@@ -31,7 +31,7 @@ src/                             the UI (Vite, no framework)
 src/preview.ts                   sample data for the browser preview
 src-tauri/src/models.rs          shared types
 src-tauri/src/state.rs           config, accounts, and snapshots
-src-tauri/src/providers/         one module per service, plus demo fixtures
+src-tauri/src/providers/         one module per service, the Codex log reader, and demo fixtures
 src-tauri/src/notices.rs         reset and boost rules, no network
 src-tauri/src/announcements.rs   tracker requests
 src-tauri/src/assemble.rs        ordering and the "most room" pick
@@ -47,7 +47,7 @@ docs/*.md                        the guides
 ## Add a service
 
 1. In `src-tauri/src/models.rs`, add a `ServiceId` variant, its names and open URL, and an entry in `ServiceId::ALL`.
-2. Add `src-tauri/src/providers/<name>.rs` implementing `UsageProvider`, and register it in `Registry::builtin`. Discovery must not read token files.
+2. Add `src-tauri/src/providers/<name>.rs` implementing `UsageProvider`, and register it in `Registry::builtin`. Discovery must not read token files. A tool that can only be noticed needs just a `FolderProvider` in `providers/detect.rs`.
 3. In `src-tauri/src/notices.rs`, add its tracker key and name.
 4. In the UI, add the id to `src/types.ts`, the names, URL, and order to `src/urls.ts`, and a mark to `src/logos.ts`.
 5. Add a demo account to `providers/fixtures.rs` and the same numbers to `src/preview.ts`.

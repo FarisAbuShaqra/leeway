@@ -30,7 +30,10 @@
 What the card shows:
 
 - Each account shows its tightest window. A 5-hour window at 28% matters more than a weekly one at 61%, so that is the number you see.
-- It covers coding CLIs only: Claude Code, Codex, Antigravity, and Grok.
+- Tools with a number come first, with the tightest tool at the top. Accounts of the same tool stay together.
+- Each number shows when it was last updated at its source, such as "updated 5m ago".
+- Tools that were found but have no number share one folded line, such as "3 more found, no reading". Click it to see them. Tools you do not have never appear.
+- A Replit row says "Check on web" and opens your usage page. See [Usage data](usage-data.md) for what each tool supports.
 - You can have up to 24 accounts. The one with the most room is marked "room".
 - The square reserves no desktop space.
 

@@ -42,7 +42,7 @@ Then open http://localhost:1420 and hover the square. For your real numbers, [co
 
 ## Where it's at
 
-Early, and working for Claude Code. Tested by hand on one Windows PC. Codex, Antigravity and Grok show up too, but need [your own usage data](docs/usage-data.md) for now.
+Early, and working for Claude Code, tested by hand on one Windows PC. Codex is new: its limits come from its own logs with no setup, and so far only automated tests cover it. Antigravity, Grok, GitHub Copilot, Cursor, Kimi Code and Muse Code are noticed if installed, but show no number unless you supply [your own usage data](docs/usage-data.md).
 
 [Using Leeway](docs/using-leeway.md) · [Connect Claude Code](docs/claude-code.md) · [Usage data](docs/usage-data.md) · [Privacy](docs/privacy.md) · [Development](docs/development.md)
 
