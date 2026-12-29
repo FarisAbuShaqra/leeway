@@ -36,7 +36,7 @@ A small glass square for Windows that shows the usage left in your coding CLIs.
 
 **The desktop app has been tested by hand on one Windows PC**, with real Claude Code numbers. Other PCs and setups are untested.
 
-**Claude Code usage works through a script you connect.** It is a [status line script](#connect-claude-code) that saves your limits where Leeway reads them. The app itself does not collect usage or parse the CLIs' own data.
+**Claude Code usage works through a script you connect.** It is a [status line script](docs/claude-code.md) that saves your limits where Leeway reads them. The app itself does not collect usage or parse the CLIs' own data.
 
 **Codex, Antigravity, and Grok still need your own data.** Their numbers appear only if something else, such as a script of yours, supplies JSON in the [format below](#usage-cache). Until then, those accounts show "No reading".
 
@@ -62,39 +62,7 @@ npm run tauri dev
 Demo mode is on at first launch, so the first numbers you see are samples. To use your own accounts in the desktop app:
 
 1. Open the card and clear **Demo**. Leeway looks for `~/.claude`, `~/.codex`, `~/.gemini` (Antigravity), and `~/.grok`, and adds what it finds.
-2. For Claude Code, [connect the status line script](#connect-claude-code). For the others, supply a [usage cache](#usage-cache).
-
-## Connect Claude Code
-
-Claude Code passes your 5-hour and weekly limits to its status line command. `scripts/claude-statusline.ps1` saves them to `~/.claude/leeway-usage.json` and prints a line such as "5h 72% left, week 59% left". It saves nothing else and makes no network requests.
-
-1. Copy the script next to your Claude Code settings:
-
-   ```powershell
-   Copy-Item scripts/claude-statusline.ps1 "$HOME/.claude/"
-   ```
-
-2. Add this to `~/.claude/settings.json`, with your own user name and forward slashes in the path. If you already have a `statusLine`, this would replace it.
-
-   ```json
-   {
-     "statusLine": {
-       "type": "command",
-       "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:/Users/YOU/.claude/claude-statusline.ps1"
-     }
-   }
-   ```
-
-   `-ExecutionPolicy Bypass` applies to this one command. Windows blocks script files by default.
-
-3. Send a message in Claude Code, then clear **Demo** in Leeway.
-
-What to expect:
-
-- It needs a paid Claude plan (Pro, Max, or Ultra). API key accounts get no limits data.
-- Numbers appear after the first response in a session, and update only while Claude Code is running. Usage from claude.ai or another computer shows up after your next Claude Code response.
-- When a window resets, Leeway drops it until Claude Code reports the new one.
-- With several sessions open, the lowest remaining number wins until that window resets, so an idle session cannot bring back an old one. The catch is that if your allowance goes up mid-window without a new reset time, or you switch accounts, the number stays too low until the reset. Delete `~/.claude/leeway-usage.json` to clear it sooner. An idle session can write its old number back until every session has had a new response.
+2. For Claude Code, [connect the status line script](docs/claude-code.md). For the others, supply a [usage cache](#usage-cache).
 
 ## Using it
 
