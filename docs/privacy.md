@@ -10,4 +10,4 @@ Discovery runs as part of refresh when demo mode is off. For every tool except C
 
 An account you remove stays removed.
 
-For Codex, refresh also reads the end of recent session logs to find your limits. Those logs contain your conversations. Leeway keeps only the limit numbers and their times, in memory, and never sends or logs the rest. [How it works](usage-data.md#codex).
+For Codex, refresh also reads the end of recent session logs to find your limits. Those logs contain your conversations. Leeway keeps only the limit numbers and their times. It saves the last ones in its own data folder to notice early resets, and never saves, sends, or logs the rest. [How it works](usage-data.md#codex).
