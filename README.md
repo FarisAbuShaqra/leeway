@@ -34,9 +34,11 @@ A small glass square for Windows that shows the usage left in your coding CLIs.
 
 ## Status
 
-**The desktop window has not been tested by hand.** The app compiles and passes its tests on Windows CI, but only the browser preview has been run and looked at. The sections below describe the desktop app as the code is written.
+**The installed app has been run by hand, with real Claude Code numbers.** The newest changes, such as the launch effect and the tray fixes, have so far been checked only in the browser preview and by the tests on Windows CI.
 
-**There is no usage data source yet.** Leeway displays usage data but does not collect it. The app never writes `leeway-usage.json` or the per-account cache files, and it does not parse the CLIs' own usage data. Real numbers appear only if something else, such as a script of yours, supplies JSON in the [format below](#usage-cache). Until then, a real account shows "No reading".
+**Claude Code usage works through a script you connect.** It is a [status line script](#connect-claude-code) that saves your limits where Leeway reads them. The app itself does not collect usage or parse the CLIs' own data.
+
+**Codex, Antigravity, and Grok still need your own data.** Their numbers appear only if something else, such as a script of yours, supplies JSON in the [format below](#usage-cache). Until then, those accounts show "No reading".
 
 ## Quick start
 
@@ -49,7 +51,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:1420. The preview uses sample data and does not store secrets.
+Open http://localhost:1420. The preview uses sample data and does not store secrets. It plays the launch effect when the page loads. To play it again, run `dispatchEvent(new Event("leeway:launch"))` in the browser console.
 
 The desktop app also needs the MSVC Rust toolchain and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for Windows:
 
@@ -60,15 +62,49 @@ npm run tauri dev
 Demo mode is on at first launch, so the first numbers you see are samples. To use your own accounts in the desktop app:
 
 1. Open the card and clear **Demo**. Leeway looks for `~/.claude`, `~/.codex`, `~/.gemini` (Antigravity), and `~/.grok`, and adds what it finds.
-2. Supply a [usage cache](#usage-cache) for each account.
+2. For Claude Code, [connect the status line script](#connect-claude-code). For the others, supply a [usage cache](#usage-cache).
+
+## Connect Claude Code
+
+Claude Code passes your 5-hour and weekly limits to its status line command. `scripts/claude-statusline.ps1` saves them to `~/.claude/leeway-usage.json` and prints a line such as "5h 72% left, week 59% left". It saves nothing else and makes no network requests.
+
+1. Copy the script next to your Claude Code settings:
+
+   ```powershell
+   Copy-Item scripts/claude-statusline.ps1 "$HOME/.claude/"
+   ```
+
+2. Add this to `~/.claude/settings.json`, with your own user name and forward slashes in the path. If you already have a `statusLine`, this would replace it.
+
+   ```json
+   {
+     "statusLine": {
+       "type": "command",
+       "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:/Users/YOU/.claude/claude-statusline.ps1"
+     }
+   }
+   ```
+
+   `-ExecutionPolicy Bypass` applies to this one command. Windows blocks script files by default.
+
+3. Send a message in Claude Code, then clear **Demo** in Leeway.
+
+What to expect:
+
+- It needs a paid Claude plan (Pro, Max, or Ultra). API key accounts get no limits data.
+- Numbers appear after the first response in a session, and update only while Claude Code is running. Usage from claude.ai or another computer shows up after your next Claude Code response.
+- When a window resets, Leeway drops it until Claude Code reports the new one.
+- With several sessions open, the lowest remaining number wins until that window resets, so an idle session cannot bring back an old one. The catch is that if your allowance goes up mid-window without a new reset time, or you switch accounts, the number stays too low until the reset. Delete `~/.claude/leeway-usage.json` to clear it sooner. An idle session can write its old number back until every session has had a new response.
 
 ## Using it
 
-- Hover for about a third of a second, or click, to open the card. A card opened by hover closes when the pointer leaves. A card opened by click stays until you click the square again.
+- Starting Leeway brings the square to the front and opens the card for about 4 seconds, with a soft glow that pulses twice. Starting it again while it is running does the same. The card stays open if the mouse is on it or you click it. With reduced motion turned on in Windows, it opens without the glow.
+- Hover for about a third of a second, or click, to open the card. A card opened by hover closes when the pointer leaves. The first click on the square keeps the card open, even if hovering already opened it. The second click closes it.
 - **Escape** or a click on **Leeway** in the header also closes it.
-- Dragging the square moves it without opening the card.
+- Drag the square or the card's header to move it. Dragging does not open the card.
 - **Open** launches the service in your browser. It reads **Switch** when you last opened a different account on the same service. Neither one changes the CLI's login.
 - Remaining usage under 30% is drawn in a warm gray, and under 50% in a cooler gray.
+- A long account label, such as an email, is cut with an ellipsis. Hover it for the full label.
 - Hover an offer line, such as "Free reset · Weekly ×2", for the full sentence.
 - The tray menu has **Show Leeway**, **Refresh caches**, and **Quit Leeway**. Left-clicking the tray icon toggles the card, and its tooltip shows the tightest account.
 
@@ -84,7 +120,7 @@ Leeway looks for them in two places.
 
 **The usage cache comes first.** It can state credits, banked resets, and boosts directly. Leeway also compares each reading with the previous one. If the tightest window jumps from under 85% to at least 98%, by 20 points or more, with over 15 minutes left on the old countdown, it is reported as a free reset. The first reading only sets a baseline.
 
-**Public trackers fill the gaps.** Leeway polls [whenreset.dev](https://data.whenreset.dev/resets.json), then [whenreset.app](https://whenreset.app/api/v1/latest.json) if the first fails. It shows scheduled resets, usage resets from the last 36 hours, and banked resets from the last 21 days. A free or banked reset in the cache hides tracker reset lines for that account.
+**Public trackers fill the gaps.** Leeway polls [whenreset.dev](https://data.whenreset.dev/resets.json), then [whenreset.app](https://whenreset.app/api/v1/latest.json) if the first fails. It shows scheduled resets, usage resets from the last 36 hours, and banked resets from the last 21 days. Every tracker line says it was announced, such as "Banked reset announced", because it is public news and not credit on your account. "Banked reset" alone comes from your own usage cache. A free or banked reset in the cache hides tracker reset lines for that account.
 
 ## Network and privacy
 
@@ -108,7 +144,7 @@ Account ids are in `%AppData%\app.leeway.desktop\config.json`.
 ```json
 {
   "windows": [
-    { "label": "5h", "remaining": 0.28, "resetsInSecs": 4320 },
+    { "label": "5h", "remaining": 0.28, "resetsAt": 1798999200 },
     { "label": "Weekly", "remainingPct": 61, "multiplier": 2, "boostUntil": "2027-01-03T00:00:00Z" }
   ],
   "extraCredits": 1,
@@ -126,7 +162,8 @@ Account ids are in `%AppData%\app.leeway.desktop\config.json`.
 
 - A file needs at least one valid window or one notice. Everything else is optional.
 - `remaining` is a fraction from 0 to 1. It wins over `remainingPct` when both are present.
-- `resetsInSecs` counts from the moment Leeway reads the file, not from when it was written. Whatever writes the file has to keep it current.
+- `resetsAt` is when the window resets, as epoch seconds or a UTC ISO time such as `2027-01-03T18:00:00Z`. Once it passes, or if it cannot be read, the window is dropped.
+- `resetsInSecs` is the older alternative, used only without `resetsAt`. It counts from the moment Leeway reads the file, not from when it was written, so whatever writes the file has to keep it current.
 - `kind` is `freeReset`, `bankedReset`, `boost`, or `announced`. An explicit notice replaces the derived one of the same kind.
 - Unknown fields are ignored and never logged. Files over 1 MB are skipped.
 
@@ -147,6 +184,7 @@ src-tauri/src/notices.rs         reset and boost rules, no network
 src-tauri/src/announcements.rs   tracker requests
 src-tauri/src/assemble.rs        ordering and the "most room" pick
 src-tauri/capabilities/          IPC allow-list, no filesystem or shell
+scripts/claude-statusline.ps1    saves Claude Code limits for Leeway
 .github/workflows/ci.yml         Windows CI
 docs/logo.svg                    the logo
 docs/screenshots/                screenshots and how to retake them
@@ -177,7 +215,7 @@ cd src-tauri
 cargo test
 ```
 
-They cover reset labels, demo account order, cache parsing, tracker parsing, and where the card opens. CI runs the frontend build, the tests, and a debug build on Windows.
+They cover reset labels, launches and card state, demo account order, cache parsing, tracker parsing, and where the card opens. CI runs the frontend build, the tests, and a debug build on Windows. It also builds the installer and keeps it as the `leeway-windows-installer` artifact.
 
 ## License
 

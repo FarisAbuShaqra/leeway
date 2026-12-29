@@ -129,6 +129,7 @@ pub fn assemble(
     }
 
     Snapshot {
+        revision: 0,
         groups,
         bar,
         recommendation,
@@ -140,6 +141,7 @@ pub fn assemble(
         place_x: 0.92,
         place_y: 0.5,
         revealed: false,
+        launches: 0,
         refreshed_at_ms,
         refresh_secs: clamp_refresh(refresh_secs),
         quota_line: QUOTA_LINE.to_string(),

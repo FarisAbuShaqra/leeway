@@ -57,18 +57,45 @@ pub fn place_all(app: &AppHandle) {
     }
 }
 
+/// Shell-side opens and closes (tray, menu, second launch) publish, because the
+/// page did not ask for them. The state lock is released before every window
+/// call and before the publish. The page only paints a snapshot, so a publish
+/// never comes back as another show or hide.
 pub fn show_panel(app: &AppHandle) {
-    app.state::<AppState>().lock().revealed = true;
+    let _ = app.state::<AppState>().lock().reveal_bar();
+    bring_to_front(app);
+    tell_page(app);
+}
+
+/// First start and every later one. The page sees the launch count rise, plays
+/// the effect, and closes the card itself, since it knows where the mouse is.
+pub fn launch(app: &AppHandle) {
+    app.state::<AppState>().lock().note_launch();
+    bring_to_front(app);
+    tell_page(app);
+}
+
+fn bring_to_front(app: &AppHandle) {
     place_all(app);
     if let Some(window) = app.get_webview_window("bar") {
         let _ = window.show();
-        let _ = window.set_focus();
+        // Setting topmost again does nothing while it is already set, so drop it
+        // first. That lifts the square over other topmost windows.
+        let _ = window.set_always_on_top(false);
         let _ = window.set_always_on_top(true);
+        let _ = window.set_focus();
     }
 }
 
 pub fn hide_panel(app: &AppHandle) {
     let _ = conceal(app);
+    tell_page(app);
+}
+
+fn tell_page(app: &AppHandle) {
+    if let Err(err) = crate::ops::publish(app) {
+        eprintln!("leeway: {err}");
+    }
 }
 
 pub fn toggle_panel(app: &AppHandle) {
@@ -77,14 +104,6 @@ pub fn toggle_panel(app: &AppHandle) {
         hide_panel(app);
     } else {
         show_panel(app);
-    }
-}
-
-pub fn show_bar(app: &AppHandle) {
-    place_all(app);
-    if let Some(window) = app.get_webview_window("bar") {
-        let _ = window.show();
-        let _ = window.set_always_on_top(true);
     }
 }
 

@@ -23,7 +23,7 @@ pub fn run() {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            windowing::show_panel(app);
+            windowing::launch(app);
         }));
     }
 
@@ -62,7 +62,7 @@ fn boot(app: &tauri::AppHandle) -> Result<(), String> {
     app.manage(state::load(dir));
     tray::install(app, ops::handle_menu, windowing::toggle_panel)?;
     windowing::attach(app);
-    windowing::show_bar(app);
+    windowing::launch(app);
     ops::publish(app)?;
     ops::spawn_refresh(app.clone());
     ops::spawn_announcements(app.clone());

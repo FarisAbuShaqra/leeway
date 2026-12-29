@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
 use tauri::Manager;
@@ -29,6 +30,9 @@ pub struct Inner {
     pub started: Instant,
     /// Runtime only. The control starts closed. A short hover opens the card. A click toggles it.
     pub revealed: bool,
+    launches: u32,
+    /// Snapshots taken so far. Atomic because `snapshot` only borrows.
+    revision: AtomicU64,
     registry: Registry,
     tracker_body: Option<String>,
     tracker_fetched_at: Option<i64>,
@@ -62,6 +66,8 @@ pub fn load(config_dir: PathBuf) -> AppState {
             config_dir: config_dir.clone(),
             started: Instant::now(),
             revealed,
+            launches: 0,
+            revision: AtomicU64::new(0),
             registry: Registry::builtin(),
             tracker_body: tracker.as_ref().map(|file| file.body.clone()),
             tracker_fetched_at: tracker.map(|file| file.fetched_at_ms),
@@ -346,6 +352,12 @@ impl Inner {
         self.save()
     }
 
+    /// Counts even when the card is already open, so a repeat launch restarts the effect.
+    pub fn note_launch(&mut self) {
+        self.launches = self.launches.wrapping_add(1);
+        self.revealed = true;
+    }
+
     pub fn reveal_bar(&mut self) -> bool {
         if self.revealed {
             return false;
@@ -393,6 +405,8 @@ fn assemble_from(raw: Vec<RawAccount>, inner: &Inner, now: i64) -> Snapshot {
     snapshot.place_x = inner.config.place_x;
     snapshot.place_y = inner.config.place_y;
     snapshot.revealed = inner.revealed;
+    snapshot.launches = inner.launches;
+    snapshot.revision = inner.revision.fetch_add(1, Ordering::Relaxed) + 1;
     snapshot
 }
 
@@ -495,4 +509,50 @@ pub fn config_dir(app: &tauri::AppHandle) -> PathBuf {
             .unwrap_or_else(|| PathBuf::from("."));
         base.join("Leeway")
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fresh() -> AppState {
+        load(std::env::temp_dir().join("leeway-state-tests-never-written"))
+    }
+
+    #[test]
+    fn snapshots_follow_the_real_card_state() {
+        let state = fresh();
+        assert!(!state.lock().snapshot().revealed);
+        assert!(state.lock().reveal_bar());
+        assert!(!state.lock().reveal_bar());
+        assert!(state.lock().snapshot().revealed);
+        assert!(state.lock().conceal_bar());
+        assert!(!state.lock().snapshot().revealed);
+    }
+
+    #[test]
+    fn every_launch_opens_the_card_and_counts() {
+        let state = fresh();
+        assert_eq!(state.lock().snapshot().launches, 0);
+        state.lock().note_launch();
+        let first = state.lock().snapshot();
+        assert!(first.revealed);
+        assert_eq!(first.launches, 1);
+        state.lock().note_launch();
+        let again = state.lock().snapshot();
+        assert!(again.revealed);
+        assert_eq!(again.launches, 2);
+        state.lock().conceal_bar();
+        let closed = state.lock().snapshot();
+        assert!(!closed.revealed);
+        assert_eq!(closed.launches, 2);
+    }
+
+    #[test]
+    fn each_snapshot_has_a_later_revision() {
+        let state = fresh();
+        let first = state.lock().snapshot().revision;
+        let second = state.lock().snapshot().revision;
+        assert!(second > first);
+    }
 }

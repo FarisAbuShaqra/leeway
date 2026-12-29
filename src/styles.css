@@ -57,7 +57,7 @@ button { cursor: pointer; }
   backdrop-filter: blur(10px);
   appearance: none;
   line-height: 0;
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
   user-select: none;
 }
@@ -87,7 +87,8 @@ button { cursor: pointer; }
   border-color: rgba(196, 190, 180, 0.65);
 }
 
-.dot:active { cursor: grabbing; }
+/* Set only while a drag is moving the square. */
+body[data-grabbing="true"], body[data-grabbing="true"] * { cursor: grabbing !important; }
 
 body[data-flip-x="true"] .dot { left: auto; right: 1px; }
 body[data-flip-y="true"] .dot { top: auto; bottom: 1px; }
@@ -153,13 +154,32 @@ body:not(.preview)[data-revealed="true"] .card {
   max-height: none;
 }
 
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* Inset, because the open card fills its window and an outer glow would be cut off. */
+  box-shadow: inset 0 0 0 1px rgba(214, 226, 240, 0.75), inset 0 0 26px rgba(190, 210, 235, 0.42);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card.launching::after { animation: launch-glow 1.5s ease-in-out 2; }
+
+@keyframes launch-glow {
+  50% { opacity: 1; }
+}
+
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   padding: 5px 8px 2px;
-  cursor: grab;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
 }
 
 body[data-revealed="true"]:not([data-flip-x="true"]):not([data-flip-y="true"]) .head {
@@ -182,7 +202,7 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
   font-weight: 560;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: grab;
+  cursor: pointer;
 }
 
 .hint { color: var(--faint); font-size: 11px; }
@@ -227,7 +247,9 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
   min-width: 0;
 }
 
-.name { font-weight: 600; font-size: 12px; }
+.name { flex: none; white-space: nowrap; font-weight: 600; font-size: 12px; }
+
+.who { min-width: 0; }
 
 .who, .meta, .ago {
   color: var(--muted);
@@ -236,7 +258,7 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
 
 .who, .meta, .offer { white-space: nowrap; }
 
-.meta, .offer {
+.who, .meta, .offer {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -249,6 +271,7 @@ body[data-revealed="true"][data-flip-x="true"]:not([data-flip-y="true"]) .head {
 
 .side {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
 }
@@ -388,5 +411,5 @@ body.preview .card {
 body.preview[data-revealed="true"] .rows { max-height: 300px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .orb, .dot { animation: none; transition: none; }
+  .card, .orb, .dot, .card.launching::after { animation: none; transition: none; }
 }

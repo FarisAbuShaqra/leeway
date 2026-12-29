@@ -7,6 +7,7 @@ import { groupName, SERVICE_ORDER } from "./urls";
 
 const HOVER_OPEN_MS = 300;
 const LEAVE_MS = 180;
+const LAUNCH_MS = 4000;
 const DRAG_PX = 6;
 const ANCHOR = 24;
 const INSET = 8;
@@ -29,6 +30,8 @@ export function mountBar(
   let hoverLatch = false;
   let concealTimer = 0;
   let hoverTimer = 0;
+  let launchTimer = 0;
+  let launchesSeen = 0;
   let pointerX = -1;
   let pointerY = -1;
 
@@ -45,8 +48,16 @@ export function mountBar(
 
   const paint = (next: Snapshot) => {
     snapshot = next;
+    if (!next.revealed) {
+      pinned = false;
+      endLaunch();
+    }
     dot.className = `dot tone-${next.worstTone}`;
     dot.setAttribute("aria-expanded", next.revealed ? "true" : "false");
+    if (next.launches !== launchesSeen) {
+      launchesSeen = next.launches;
+      startLaunch();
+    }
     if (busy()) {
       pending = true;
       return;
@@ -54,6 +65,13 @@ export function mountBar(
     pending = false;
     render();
   };
+
+  card.addEventListener("click", () => {
+    if (launchTimer) pinned = true;
+  });
+  card.addEventListener("animationend", (event) => {
+    if (event.animationName === "launch-glow") card.classList.remove("launching");
+  });
 
   card.addEventListener("focusout", () => {
     window.setTimeout(() => {
@@ -64,7 +82,14 @@ export function mountBar(
     }, 0);
   });
 
+  const setGrabbing = (on: boolean) => {
+    document.body.dataset.grabbing = on ? "true" : "false";
+  };
+
   const notePointer = (event: PointerEvent) => {
+    // Windows runs the desktop drag and swallows the release, so the first
+    // sign that it ended is a pointer with no button down.
+    if (event.buttons === 0) setGrabbing(false);
     pointerX = event.clientX;
     pointerY = event.clientY;
   };
@@ -84,6 +109,7 @@ export function mountBar(
     notePointer(event);
     window.clearTimeout(hoverTimer);
     hoverLatch = false;
+    if (launchTimer) return;
     if (pinned || frame.dataset.dragging === "true" || frame.dataset.pressed === "true") return;
     window.clearTimeout(concealTimer);
     concealTimer = window.setTimeout(() => {
@@ -112,7 +138,7 @@ export function mountBar(
       dot.dataset.dragged = "false";
       return;
     }
-    if (isOpen()) closeNow();
+    if (isOpen() && pinned) closeNow();
     else openPinned();
   });
 
@@ -130,7 +156,6 @@ export function mountBar(
     const current = snapshot;
     card.replaceChildren();
     const head = el("header", { class: "head" });
-    if (!preview) head.setAttribute("data-tauri-drag-region", "true");
     const brand = el("button", { class: "brand", type: "button" }, "Leeway");
     brand.addEventListener("click", (event) => {
       if (head.dataset.dragged === "true") {
@@ -160,7 +185,7 @@ export function mountBar(
     article.append(logo(account.service, account.kind));
     const copy = el("div", { class: "copy" });
     const title = el("p", { class: "title" });
-    title.append(el("span", { class: "name" }, account.productName), el("span", { class: "who" }, account.label));
+    title.append(el("span", { class: "name" }, account.productName), el("span", { class: "who", title: account.label }, account.label));
     const bits: Array<Node | string> = [];
     if (account.mostRoom) bits.push("room");
     if (account.kind === "web" && account.kindLabel) {
@@ -311,6 +336,31 @@ export function mountBar(
     return Boolean(hit && frame.contains(hit));
   }
 
+  function startLaunch(): void {
+    window.clearTimeout(launchTimer);
+    window.clearTimeout(hoverTimer);
+    window.clearTimeout(concealTimer);
+    hoverLatch = false;
+    card.classList.remove("launching");
+    void card.offsetWidth; // Restarts the animation when it is already running.
+    card.classList.add("launching");
+    // A close that was already on its way would win otherwise.
+    void actions.reveal();
+    launchTimer = window.setTimeout(() => {
+      launchTimer = 0;
+      // Only the live hover state counts. The last pointer position can be stale by now.
+      if (pinned || !isOpen() || frame.matches(":hover")) return;
+      closeNow();
+      hoverLatch = false;
+    }, LAUNCH_MS);
+  }
+
+  function endLaunch(): void {
+    window.clearTimeout(launchTimer);
+    launchTimer = 0;
+    card.classList.remove("launching");
+  }
+
   function openPinned(): void {
     pinned = true;
     hoverLatch = false;
@@ -321,6 +371,7 @@ export function mountBar(
   }
 
   function closeNow(): void {
+    endLaunch();
     pinned = false;
     hoverLatch = stillInside();
     window.clearTimeout(hoverTimer);
@@ -361,8 +412,8 @@ export function mountBar(
   }
 
   function wireDrag(handle: HTMLElement, header: boolean): void {
-    if (!preview && header) return;
     handle.addEventListener("pointerdown", (event) => {
+      setGrabbing(false);
       if (event.button !== 0) return;
       if (header && event.target !== handle && !(event.target as Element).classList?.contains("brand")) return;
       window.clearTimeout(hoverTimer);
@@ -373,6 +424,12 @@ export function mountBar(
       let placed = origin;
       handle.dataset.dragged = "false";
       frame.dataset.pressed = "true";
+      // On the document, because a refresh can redraw the header mid-press.
+      const stop = () => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+      };
       const move = (next: PointerEvent) => {
         const dx = next.clientX - originX;
         const dy = next.clientY - originY;
@@ -383,7 +440,9 @@ export function mountBar(
           frame.dataset.dragging = "true";
           window.clearTimeout(hoverTimer);
           window.clearTimeout(concealTimer);
+          setGrabbing(true);
           if (!preview) {
+            stop();
             frame.dataset.dragging = "false";
             frame.dataset.pressed = "false";
             void actions.dragBar();
@@ -396,16 +455,15 @@ export function mountBar(
         placed = writePlace(origin.x + dx / spanX, origin.y + dy / spanY);
       };
       const up = () => {
-        handle.removeEventListener("pointermove", move);
-        handle.removeEventListener("pointerup", up);
-        handle.removeEventListener("pointercancel", up);
+        stop();
+        setGrabbing(false);
         frame.dataset.dragging = "false";
         frame.dataset.pressed = "false";
         handle.dataset.dragged = dragged ? "true" : "false";
         if (dragged && preview) void actions.place(placed.x, placed.y);
         if (frame.matches(":hover") || stillInside()) {
           window.clearTimeout(concealTimer);
-        } else if (!pinned && isOpen()) {
+        } else if (!pinned && !launchTimer && isOpen()) {
           window.clearTimeout(concealTimer);
           concealTimer = window.setTimeout(() => {
             if (pinned || frame.dataset.dragging === "true" || frame.matches(":hover")) return;
@@ -414,11 +472,12 @@ export function mountBar(
           }, LEAVE_MS);
         }
       };
-      handle.addEventListener("pointermove", move);
-      handle.addEventListener("pointerup", up);
-      handle.addEventListener("pointercancel", up);
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
       try {
-        handle.setPointerCapture(event.pointerId);
+        // Capture on the pressed element, so a click on the brand still reaches it.
+        (event.target as Element).setPointerCapture(event.pointerId);
       } catch {
         // A pointer that is already gone still gets the move and up listeners.
       }

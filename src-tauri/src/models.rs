@@ -371,6 +371,8 @@ pub struct GroupView {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
+    /// Rises with every snapshot taken, so the page can ignore one that arrives late.
+    pub revision: u64,
     pub groups: Vec<GroupView>,
     pub bar: Vec<BarChip>,
     pub recommendation: Option<Recommendation>,
@@ -385,6 +387,8 @@ pub struct Snapshot {
     pub place_y: f64,
     /// True while the compact card is open.
     pub revealed: bool,
+    /// How many times Leeway was launched while this process ran, the first start included.
+    pub launches: u32,
     pub refreshed_at_ms: i64,
     pub refresh_secs: u64,
     pub quota_line: String,

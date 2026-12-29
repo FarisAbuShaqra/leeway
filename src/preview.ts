@@ -40,6 +40,7 @@ interface Draft {
 }
 
 interface PreviewState {
+  revision: number;
   demoMode: boolean;
   dock: Dock;
   autoHide: boolean;
@@ -48,6 +49,7 @@ interface PreviewState {
   placeX: number;
   placeY: number;
   revealed: boolean;
+  launches: number;
   announcements: boolean;
   refreshSecs: number;
   startedMs: number;
@@ -57,6 +59,7 @@ interface PreviewState {
 }
 
 const state: PreviewState = {
+  revision: 0,
   demoMode: true,
   dock: "taskbar",
   autoHide: false,
@@ -64,7 +67,8 @@ const state: PreviewState = {
   floatAlong: 0.5,
   placeX: 0.72,
   placeY: 0.2,
-  revealed: false,
+  revealed: true,
+  launches: 1,
   announcements: true,
   refreshSecs: 60,
   startedMs: Date.now(),
@@ -75,6 +79,7 @@ const state: PreviewState = {
 
 export function previewSnapshot(): Snapshot {
   state.refreshedAtMs = Date.now();
+  state.revision += 1;
   const elapsed = Math.floor((state.refreshedAtMs - state.startedMs) / 1000);
   const drafts = [...(state.demoMode ? demoDrafts(elapsed) : []), ...state.accounts];
   return assemble(drafts, state);
@@ -104,6 +109,12 @@ export function previewPlace(x: number, y: number): Snapshot {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return previewSnapshot();
   state.placeX = Math.min(1, Math.max(0, x));
   state.placeY = Math.min(1, Math.max(0, y));
+  return previewSnapshot();
+}
+
+export function previewLaunch(): Snapshot {
+  state.launches += 1;
+  state.revealed = true;
   return previewSnapshot();
 }
 
@@ -313,6 +324,7 @@ function assemble(drafts: Draft[], live: PreviewState): Snapshot {
   const worst = bar.map((chip) => chip.tone).sort((a, b) => severity(b) - severity(a))[0] ?? "unknown";
 
   return {
+    revision: live.revision,
     groups,
     bar,
     recommendation,
@@ -324,6 +336,7 @@ function assemble(drafts: Draft[], live: PreviewState): Snapshot {
     placeX: live.placeX,
     placeY: live.placeY,
     revealed: live.revealed,
+    launches: live.launches,
     refreshedAtMs: now,
     refreshSecs: live.refreshSecs,
     quotaLine: QUOTA_LINE,
