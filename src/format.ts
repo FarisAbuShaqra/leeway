@@ -1,4 +1,4 @@
-import type { Tone } from "./types";
+import type { AccountView, Snapshot, Tone } from "./types";
 
 /** Keep in step with `format_resets` in `src-tauri/src/models.rs`. */
 export function formatResets(secs: number): string {
@@ -20,7 +20,20 @@ export function formatAgo(thenMs: number, nowMs = Date.now()): string {
   if (secs < 60) return `${secs}s ago`;
   const minutes = Math.floor(secs / 60);
   if (minutes < 60) return `${minutes}m ago`;
-  return `${Math.floor(minutes / 60)}h ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+/** Accounts without a number share one line. Keep in step with `has_own_row` in `src-tauri/src/models.rs`. */
+export function hasOwnRow(account: AccountView): boolean {
+  return account.remainingPct != null;
+}
+
+export function cardRows(snapshot: Snapshot): number {
+  const accounts = snapshot.groups.flatMap((group) => group.accounts);
+  const shown = accounts.filter(hasOwnRow).length;
+  return shown + (shown < accounts.length ? 1 : 0);
 }
 
 export function ticking(baseSecs: number, elapsedSecs: number): number {

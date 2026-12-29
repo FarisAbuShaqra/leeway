@@ -12,8 +12,7 @@ pub fn is_demo_id(id: &str) -> bool {
 }
 
 pub fn demo_accounts(now_ms: i64, elapsed_secs: u64) -> Vec<RawAccount> {
-    let _ = now_ms;
-    vec![
+    let mut accounts = vec![
         demo(
             "demo-claude-work",
             ServiceId::Claude,
@@ -83,7 +82,14 @@ pub fn demo_accounts(now_ms: i64, elapsed_secs: u64) -> Vec<RawAccount> {
             "",
             Vec::new(),
         ),
-    ]
+    ];
+    // Fixed ages, so the sample card reads the same every time.
+    for (account, minutes) in accounts.iter_mut().zip([2, 14, 5, 31, 8]) {
+        if let Some(reading) = account.reading.as_mut() {
+            reading.updated_at_ms = Some(now_ms - minutes * 60_000);
+        }
+    }
+    accounts
 }
 
 fn demo(

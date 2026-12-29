@@ -1,6 +1,6 @@
 import { connect } from "./api";
 import { mountBar } from "./bar";
-import { applyTicks } from "./format";
+import { applyTicks, cardRows } from "./format";
 import type { Snapshot } from "./types";
 
 const app = document.querySelector<HTMLElement>("#app");
@@ -38,10 +38,9 @@ function applyChrome(snapshot: Snapshot): void {
   if (dragging) return;
   document.body.dataset.revealed = snapshot.revealed ? "true" : "false";
   const preview = document.body.classList.contains("preview");
-  const accounts = snapshot.groups.reduce((total, group) => total + group.accounts.length, 0);
   const flip = preview
     ? { x: snapshot.placeX > 0.55, y: snapshot.placeY > 0.62 }
-    : desktopFlip(snapshot.placeX, snapshot.placeY, accounts);
+    : desktopFlip(snapshot.placeX, snapshot.placeY, cardRows(snapshot));
   document.body.dataset.flipX = flip.x ? "true" : "false";
   document.body.dataset.flipY = flip.y ? "true" : "false";
   document.body.style.setProperty("--place-x", String(snapshot.placeX));

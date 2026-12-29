@@ -43,6 +43,8 @@ export interface AccountView {
   openUrl: string;
   sessionPath: string | null;
   notices: Notice[];
+  /** When the percentage was last updated at its source. */
+  updatedAtMs: number | null;
 }
 
 export interface BarChip {

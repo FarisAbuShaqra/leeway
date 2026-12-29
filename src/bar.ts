@@ -1,6 +1,6 @@
 import type { Actions } from "./api";
 import { el } from "./dom";
-import { applyTicks, formatResets } from "./format";
+import { applyTicks, formatAgo, formatResets, hasOwnRow } from "./format";
 import { logo } from "./logos";
 import type { AccountView, ServiceId, Snapshot } from "./types";
 import { groupName, SERVICE_ORDER } from "./urls";
@@ -27,6 +27,7 @@ export function mountBar(
   let error: string | null = null;
   let armedId: string | null = null;
   let pinned = false;
+  let quietOpen = false;
   let hoverLatch = false;
   let concealTimer = 0;
   let hoverTimer = 0;
@@ -174,10 +175,25 @@ export function mountBar(
     if (accounts.length === 0) {
       rows.append(el("p", { class: "empty" }, "No accounts yet"));
     } else {
-      for (const account of accounts) rows.append(accountRow(account));
+      const shown = accounts.filter(hasOwnRow);
+      const quiet = accounts.filter((account) => !hasOwnRow(account));
+      for (const account of shown) rows.append(accountRow(account));
+      if (quiet.length > 0) rows.append(quietRows(quiet, shown.length > 0));
     }
     card.append(head, rows, footer(current));
     applyTicks(card);
+  }
+
+  /** Everything found without a number, folded into one line. */
+  function quietRows(accounts: AccountView[], more: boolean): HTMLElement {
+    const details = el("details", { class: "found" });
+    details.open = quietOpen;
+    details.addEventListener("toggle", () => {
+      quietOpen = details.open;
+    });
+    details.append(el("summary", {}, `${accounts.length}${more ? " more" : ""} found, no reading`));
+    for (const account of accounts) details.append(accountRow(account));
+    return details;
   }
 
   function accountRow(account: AccountView): HTMLElement {
@@ -205,9 +221,17 @@ export function mountBar(
     }
     if (account.status === "unknown" && bits.length === 0) bits.push("No reading");
     copy.append(title);
-    if (bits.length) copy.append(el("p", { class: "meta" }, ...bits));
+    const lines = el("div", { class: "lines" });
+    if (bits.length || account.updatedAtMs != null) {
+      const meta = el("p", { class: "meta" }, el("span", { class: "bits" }, ...bits));
+      if (account.updatedAtMs != null) {
+        const ago = el("span", { "data-ago": String(account.updatedAtMs) }, formatAgo(account.updatedAtMs));
+        meta.append(el("span", { class: "seen", title: new Date(account.updatedAtMs).toLocaleString() }, "updated ", ago));
+      }
+      lines.append(meta);
+    }
     if (account.notices.length > 0) {
-      copy.append(
+      lines.append(
         el(
           "p",
           { class: "offer", title: account.notices.map((notice) => notice.detail).join(" · ") },
@@ -237,6 +261,7 @@ export function mountBar(
     });
     side.append(action, remove);
     article.append(copy, side);
+    if (lines.childElementCount > 0) article.append(lines);
     if (account.remainingPct != null) {
       const meter = el("span", { class: "meter", "aria-hidden": "true" });
       const fill = el("span", {});

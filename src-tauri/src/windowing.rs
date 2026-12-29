@@ -212,7 +212,7 @@ fn layout(app: &AppHandle) -> Option<OrbLayout> {
     let (place_x, place_y, revealed, accounts) = {
         let state = app.state::<AppState>();
         let inner = state.lock();
-        let accounts = inner.snapshot().groups.iter().map(|group| group.accounts.len()).sum();
+        let accounts = inner.snapshot().card_rows();
         (inner.config.place_x, inner.config.place_y, inner.revealed, accounts)
     };
     Some(orb_layout(

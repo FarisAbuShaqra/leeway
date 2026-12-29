@@ -37,6 +37,7 @@ interface Draft {
   note: string;
   source: ReadingSource;
   notices: Notice[];
+  updatedMinsAgo: number | null;
 }
 
 interface PreviewState {
@@ -166,6 +167,7 @@ export function previewAdd(account: NewAccount): Snapshot {
     note: "",
     source: "none",
     notices: [],
+    updatedMinsAgo: null,
   });
   return previewSnapshot();
 }
@@ -215,6 +217,15 @@ function demoDrafts(elapsed: number): Draft[] {
   ];
 }
 
+/** Same ages as `demo_accounts` in `fixtures.rs`. */
+const DEMO_AGES: Record<string, number> = {
+  "demo-claude-work": 2,
+  "demo-claude-personal": 14,
+  "demo-openai-codex": 5,
+  "demo-antigravity": 31,
+  "demo-grok-default": 8,
+};
+
 function draft(
   id: string,
   service: ServiceId,
@@ -235,6 +246,7 @@ function draft(
     note,
     source: "demo",
     notices,
+    updatedMinsAgo: DEMO_AGES[id] ?? null,
   };
 }
 
@@ -427,6 +439,7 @@ function present(
     openUrl: openUrl(draft.service, draft.kind),
     sessionPath: draft.sessionPath,
     notices: item.notices,
+    updatedAtMs: item.binding == null || draft.updatedMinsAgo == null ? null : now - draft.updatedMinsAgo * 60_000,
   };
 }
 

@@ -332,6 +332,14 @@ pub struct AccountView {
     pub open_url: String,
     pub session_path: Option<String>,
     pub notices: Vec<NoticeView>,
+    /// When the percentage was last updated at its source. None without a percentage.
+    pub updated_at_ms: Option<i64>,
+}
+
+impl AccountView {
+    pub fn has_own_row(&self) -> bool {
+        self.remaining_pct.is_some()
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -402,6 +410,14 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// Lines the card needs: one per account with a number, plus one for all the
+    /// rest together. Keep in step with `cardRows` in `src/format.ts`.
+    pub fn card_rows(&self) -> usize {
+        let accounts = || self.groups.iter().flat_map(|group| group.accounts.iter());
+        let shown = accounts().filter(|account| account.has_own_row()).count();
+        shown + usize::from(shown < accounts().count())
+    }
+
     pub fn find(&self, id: &str) -> Option<&AccountView> {
         self.groups
             .iter()

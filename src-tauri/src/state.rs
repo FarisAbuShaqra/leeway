@@ -88,7 +88,7 @@ impl Inner {
             cache_dir: self.config_dir.join("cache"),
             now_ms: now,
         };
-        for account in &self.config.accounts {
+        for account in self.config.accounts.iter().filter(|account| still_installed(account)) {
             let reading = self.registry.read_cached(account.service, &ctx, account);
             raw.push(RawAccount::from_stored(account, reading));
         }
@@ -389,6 +389,12 @@ impl Inner {
     }
 }
 
+/// A tool Leeway found by its folder is hidden while that folder is gone.
+/// Accounts the user added stay.
+fn still_installed(account: &StoredAccount) -> bool {
+    account.discovery_key.is_none() || account.session_path.as_ref().map_or(true, |path| Path::new(path).is_dir())
+}
+
 fn assemble_from(raw: Vec<RawAccount>, inner: &Inner, now: i64) -> Snapshot {
     let mut snapshot = crate::assemble::assemble(
         raw,
@@ -547,6 +553,24 @@ mod tests {
         let closed = state.lock().snapshot();
         assert!(!closed.revealed);
         assert_eq!(closed.launches, 2);
+    }
+
+    #[test]
+    fn a_found_tool_hides_when_its_folder_is_gone() {
+        let mut account = StoredAccount {
+            id: "x".into(),
+            service: ServiceId::Grok,
+            label: "x".into(),
+            kind: AccountKind::Cli,
+            session_path: Some(std::env::temp_dir().display().to_string()),
+            has_credential: false,
+            discovery_key: Some("grok:x".into()),
+        };
+        assert!(still_installed(&account));
+        account.session_path = Some(std::env::temp_dir().join("leeway-not-installed").display().to_string());
+        assert!(!still_installed(&account));
+        account.discovery_key = None;
+        assert!(still_installed(&account));
     }
 
     #[test]

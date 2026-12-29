@@ -16,6 +16,7 @@ struct Prepared {
     note: String,
     source: ReadingSource,
     notices: Vec<CapacityNotice>,
+    updated_at_ms: Option<i64>,
 }
 
 pub fn assemble(
@@ -153,14 +154,15 @@ pub fn assemble(
 }
 
 fn prepare(raw: RawAccount) -> Prepared {
-    let (windows, note, source, notices) = match raw.reading.clone() {
+    let (windows, note, source, notices, updated_at_ms) = match raw.reading.clone() {
         Some(reading) => (
             sanitize_windows(reading.windows),
             reading.note,
             reading.source,
             reading.notices,
+            reading.updated_at_ms,
         ),
-        None => (Vec::new(), String::new(), ReadingSource::None, Vec::new()),
+        None => (Vec::new(), String::new(), ReadingSource::None, Vec::new(), None),
     };
     let binding = binding_index(&windows);
     let ratio = binding.map(|index| windows[index].remaining);
@@ -172,6 +174,7 @@ fn prepare(raw: RawAccount) -> Prepared {
         note,
         source,
         notices,
+        updated_at_ms,
     }
 }
 
@@ -258,6 +261,7 @@ fn present(
             list.sort_by_key(|notice| (notice.kind.rank(), notice.source.rank()));
             list
         },
+        updated_at_ms: item.binding.and(item.updated_at_ms),
     }
 }
 
@@ -542,6 +546,29 @@ mod tests {
         assert_eq!(snapshot.groups[0].accounts[0].id, "known");
         assert_eq!(snapshot.groups[0].accounts[1].status, ReadingStatus::Unknown);
         assert!(snapshot.groups[0].accounts[1].note.contains("will not call the API"));
+    }
+
+    #[test]
+    fn accounts_without_a_number_share_one_card_row() {
+        let known = |id: &str, service, remaining| {
+            let mut found = reading(vec![window("Weekly", remaining, 600)]);
+            found.updated_at_ms = Some(5_000);
+            account(id, service, id, AccountKind::Cli, Some(found))
+        };
+        let build = |raw| assemble(raw, &HashMap::new(), false, Dock::Taskbar, 0, 60, true, None);
+        let snapshot = build(vec![
+            account("none", ServiceId::Claude, "none", AccountKind::Cli, None),
+            known("roomy", ServiceId::Grok, 0.9),
+            account("also-none", ServiceId::Gemini, "also-none", AccountKind::Cli, None),
+            known("tight", ServiceId::Openai, 0.2),
+        ]);
+        let order: Vec<_> = snapshot.groups.iter().map(|group| group.accounts[0].id.as_str()).collect();
+        assert_eq!(&order[..2], ["tight", "roomy"]);
+        assert_eq!(snapshot.card_rows(), 3);
+        assert_eq!(snapshot.groups[0].accounts[0].updated_at_ms, Some(5_000));
+        assert_eq!(snapshot.find("none").unwrap().updated_at_ms, None);
+        assert_eq!(build(vec![known("only", ServiceId::Claude, 0.5)]).card_rows(), 1);
+        assert_eq!(build(Vec::new()).card_rows(), 0);
     }
 
     #[test]
