@@ -6,40 +6,44 @@
 
 **The room you still have before a limit.**
 
-A small glass square for Windows that shows the usage left in your coding CLIs.
+A tiny glass square that sits on your Windows desktop and shows how much Claude Code you have left.
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/idle.png" width="312" alt="The closed Leeway square resting on a desktop backdrop"></td>
-    <td align="center"><img src="docs/screenshots/card.png" width="312" alt="The open Leeway card listing five sample accounts"></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Idle.</strong> A 22px square, out of the way.</td>
-    <td align="center"><strong>Open.</strong> What is left, when it resets, any boost.</td>
-  </tr>
-</table>
+[![CI](https://github.com/FarisAbuShaqra/leeway/actions/workflows/ci.yml/badge.svg)](https://github.com/FarisAbuShaqra/leeway/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-7dba9a)](LICENSE)
+
+<img src="docs/demo.gif" width="420" alt="The Leeway square opening into its card">
 
 <sub>Browser preview with demo data.</sub>
 
 </div>
 
-## Features
+You're deep in a session, it's going well, and then you hit the limit. Leeway lets you see it coming.
 
-- **Tightest window first.** A 5-hour window at 28% matters more than a weekly one at 61%, so that is the number you see.
-- **Discreet.** A small translucent square you can drag anywhere in the work area. It reserves no desktop space.
-- **Coding CLIs only.** Claude Code, Codex, Antigravity, and Grok.
-- **Free reset and boost detection.** Read from the usage cache, with public trackers as a fallback.
-- **Multi-account.** Up to 24 accounts, with the one that has the most room marked.
-- **No quota spent on refresh.** Refresh reads local files and never calls a provider.
+## What you get
 
-## Status
+- **One glance.** What's left, and when it resets.
+- **Out of the way.** 22 pixels. Drag it anywhere, hover to open, Escape to close.
+- **The number that matters.** Your tightest limit comes first.
+- **Reset news.** It shows publicly announced resets and boosts.
+- **No cost.** Refreshing never spends your quota.
+- **No login.** Leeway never asks for your Claude account.
 
-**The desktop app has been tested by hand on one Windows PC**, with real Claude Code numbers. Other PCs and setups are untested.
+## Try it
 
-**Claude Code usage works through a script you connect.** It is a [status line script](docs/claude-code.md) that saves your limits where Leeway reads them. The app itself does not collect usage or parse the CLIs' own data.
+See it in your browser with demo data:
 
-**Codex, Antigravity, and Grok still need your own data.** Their numbers appear only if something else, such as a script of yours, supplies JSON in the [format below](docs/usage-data.md#usage-cache). Until then, those accounts show "No reading".
+```powershell
+git clone https://github.com/FarisAbuShaqra/leeway.git
+cd leeway
+npm install
+npm run dev
+```
 
-## License
+Then open http://localhost:1420 and hover the square. For your real numbers, [connect Claude Code](docs/claude-code.md).
 
-MIT. See [LICENSE](LICENSE).
+## Where it's at
+
+Early, and working for Claude Code. Tested by hand on one Windows PC. Codex, Antigravity and Grok show up too, but need [your own usage data](docs/usage-data.md) for now.
+
+[Using Leeway](docs/using-leeway.md) · [Connect Claude Code](docs/claude-code.md) · [Usage data](docs/usage-data.md) · [Privacy](docs/privacy.md) · [Development](docs/development.md)
+
+MIT licensed. See [LICENSE](LICENSE).
