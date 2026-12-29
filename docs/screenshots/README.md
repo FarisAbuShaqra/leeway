@@ -1,6 +1,6 @@
 # Retaking the screenshots
 
-Both images come from the browser preview (`npm run dev`), not the desktop app. They share one frame, so the pair reads as closed and then open.
+The two images come from the browser preview (`npm run dev`), not the desktop app. They share one frame, so the pair reads as closed and then open.
 
 | File | Shows |
 | --- | --- |
@@ -13,4 +13,8 @@ Both images come from the browser preview (`npm run dev`), not the desktop app. 
 4. Wait about 4 seconds for the launch effect to finish and the card to close. Then capture a 312 by 416 area with the square 23px from the top and 33px from the right. Click the square and capture the same area again. Keep the pointer out of both.
 5. Round the corners by 14px with a transparent background. The files are 624 by 832.
 
-If these are ever replaced with captures of the desktop app, change the caption in the main README.
+They appear in [Using Leeway](../using-leeway.md). If they are ever replaced with captures of the desktop app, change the caption there.
+
+## The demo GIF
+
+`docs/demo.gif` in the main README also comes from the browser preview with demo data. It is 5 seconds long, loops forever, and is 840 by 840, shown 420px wide. To retake it, let the launch effect finish, then record the pointer moving to the square, the card opening on hover, a pause, and the pointer leaving so the card closes. Start and end with the pointer in the same place so the loop is clean, and keep the file under 3 MB.
